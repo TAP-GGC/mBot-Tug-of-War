@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { RULES } from '@/lib/game/config'
 import { generateMicrogame } from '@/lib/game/challenges'
 import { useGame } from '@/lib/game/game-context'
-import { useGameInput } from '@/lib/game/input'
+import { rumbleController, useGameInput } from '@/lib/game/input'
 import type { PlayerId, RoundResult, SessionState } from '@/lib/game/types'
 import { usePausableTimer } from '@/lib/game/use-pausable-timer'
 import { ControllerGlyph } from '../controller-glyph'
@@ -251,7 +251,29 @@ function PlayPhase({ session, paused }: { session: SessionState; paused: boolean
       resolve({ outcome: 'timeout', explanation: 'Time expired before you answered.', correctAnswer: 'Time expired.' })
     }
   })
+ /*
+   * Buzz every active player's controller once, when the clock drops to the
+   * warning threshold. Both refs reset with the round, because PlayPhase is
+   * remounted on each new microgame.
+   */
+  const armedRef = useRef(false)
+  const warnedRef = useRef(false)
 
+  useEffect(() => {
+    if (!isPlaying || paused) return
+
+    // Only arm once the timer has been seen above the threshold, so a
+    // microgame shorter than the warning never fires it immediately.
+    if (remaining > RULES.warnAtMs) {
+      armedRef.current = true
+      return
+    }
+
+    if (!armedRef.current || warnedRef.current) return
+
+    warnedRef.current = true
+    INTRO_PLAYERS[session.mode].forEach((player) => rumbleController(player))
+  }, [remaining, isPlaying, paused, session.mode])
   const failed = session.phase === 'result' && session.lastRound?.outcome !== 'success'
 
   return (

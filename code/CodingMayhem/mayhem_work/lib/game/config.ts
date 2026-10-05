@@ -13,6 +13,8 @@ export const RULES = {
   introMs: 3200,
   countdownStepMs: 700,
   resultMs: 4500,
+    /** Rumble the controllers when the round timer drops to this. */
+  warnAtMs: 10_000,
 } as const
 
 export interface ModeInfo {

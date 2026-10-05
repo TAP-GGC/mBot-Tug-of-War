@@ -220,6 +220,47 @@ export function getNextAvailablePlayer(): PlayerId | null {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Rumble                                                                    */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Buzz a player's controller.
+ *
+ * Only some browser/controller combinations support haptics, so every failure
+ * here is silent: the game must play exactly the same without rumble.
+ */
+export function rumbleController(
+  player: PlayerId,
+  { duration = 450, strong = 0.7, weak = 0.5 } = {},
+) {
+  const index = getPlayerController(player)
+
+  if (index === null) return
+
+  const pad = getConnectedGamepads().find(
+    (candidate) => candidate.index === index,
+  )
+
+  const actuator = pad?.vibrationActuator
+
+  if (!actuator?.playEffect) return
+
+  try {
+    void actuator
+      .playEffect('dual-rumble', {
+        duration,
+        strongMagnitude: strong,
+        weakMagnitude: weak,
+      })
+      .catch(() => {
+        // The pad disconnected mid-effect, or the browser refused.
+      })
+  } catch {
+    // Older browsers throw instead of rejecting.
+  }
+}
+
+/* -------------------------------------------------------------------------- */
 /* Gamepad input                                                             */
 /* -------------------------------------------------------------------------- */
 

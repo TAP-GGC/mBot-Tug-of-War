@@ -1,6 +1,7 @@
 'use client'
 
 import { GameProvider, useGame } from '@/lib/game/game-context'
+import { MusicProvider } from '@/lib/game/music'
 import { useGameInput } from '@/lib/game/input'
 import { ArcadeBackground } from './arcade-background'
 import { QuitConfirmation, RestartConfirmation } from './overlays/confirm-dialogs'
@@ -179,7 +180,9 @@ function ShellFrame() {
 export function GameShell() {
   return (
     <GameProvider>
-      <ShellFrame />
+      <MusicProvider>
+        <ShellFrame />
+      </MusicProvider>
     </GameProvider>
   )
 }
