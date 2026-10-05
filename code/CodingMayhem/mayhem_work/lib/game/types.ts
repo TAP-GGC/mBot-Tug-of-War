@@ -123,7 +123,6 @@ export type Screen =
   | 'menu'
   | 'mode'
   | 'difficulty'
-  | 'howto'
   | 'tutorial'
   | 'briefing'
   | 'ready'
@@ -133,14 +132,13 @@ export type Screen =
 
 export type Overlay = 'pause' | 'help' | 'quit' | 'restart' | 'settings' | null
 
-export type HowToOrigin = 'menu' | 'briefing'
 
 export type RobotMode = 'physical' | 'virtual'
 
 export interface GameState {
   screen: Screen
   overlay: Overlay
-  howToOrigin: HowToOrigin
+
   mode: GameMode | null
   difficulty: Difficulty | null
   robotMode: RobotMode

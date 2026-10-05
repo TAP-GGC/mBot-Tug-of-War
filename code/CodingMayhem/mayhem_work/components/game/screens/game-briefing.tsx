@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronRight, Code2, HelpCircle, Target, Zap } from 'lucide-react'
+import { ChevronRight, Code2, Target, Zap } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { DIFFICULTIES, MODES } from '@/lib/game/config'
 import { useGame } from '@/lib/game/game-context'
@@ -82,14 +82,7 @@ export function GameBriefing() {
         >
           Ready
         </ArcadeButton>
-        <button
-          type="button"
-          onClick={() => dispatch({ type: 'OPEN_HOW_TO', origin: 'briefing' })}
-          className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground"
-        >
-          <HelpCircle className="size-4" aria-hidden="true" />
-          Review controls
-        </button>
+       
       </div>
     </div>
   )

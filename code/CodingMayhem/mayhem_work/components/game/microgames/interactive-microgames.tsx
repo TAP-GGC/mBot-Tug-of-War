@@ -1865,22 +1865,16 @@ export function LoopCountMicrogame({
     (event) => {
       const p = player ?? event.player
 
-      if (!p || !active || resolvedRef.current) return
-
-      if (event.input === 'up') {
+      if (event.input === 'square') {
         changeCount(p, 1)
       }
 
-      if (event.input === 'down') {
+      if (event.input === 'circle') {
         changeCount(p, -1)
       }
 
       if (event.input === 'cross') {
         lockAnswer(p)
-      }
-
-      if (event.input === 'circle') {
-        changeCount(p, -1)
       }
     },
     active
@@ -1892,6 +1886,10 @@ export function LoopCountMicrogame({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || resolvedRef.current) return
+      
+      // On a shared two-player screen there is no single owner for these keys,
+      // so each player uses their own number keys instead.
+      if (shared) return
 
       const p = player ?? 1
 
@@ -1916,7 +1914,7 @@ export function LoopCountMicrogame({
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [active, player, locked, counts])
+  }, [active, player, locked, counts, shared])
 
   const renderPlayerBox = (p: PlayerId) => {
     const isLocked = !!locked[p]
@@ -1945,22 +1943,24 @@ export function LoopCountMicrogame({
   </span>
 </div>
         <div className="flex items-center gap-2">
-          <button
+                  <button
             type="button"
             disabled={!active || isLocked}
             onClick={() => changeCount(p, -1)}
+            aria-label="Take one away"
             className="arcade-btn flex size-11 items-center justify-center rounded-xl text-xl"
           >
-            −
+            ○ −
           </button>
 
           <button
             type="button"
             disabled={!active || isLocked}
             onClick={() => changeCount(p, 1)}
+            aria-label="Add one"
             className="arcade-btn flex size-11 items-center justify-center rounded-xl text-xl"
           >
-            +
+            □ +
           </button>
 
           <button
@@ -1969,7 +1969,7 @@ export function LoopCountMicrogame({
             onClick={() => lockAnswer(p)}
             className="arcade-btn rounded-xl px-4 py-2 font-display text-sm uppercase"
           >
-            Lock In
+            ✕ Lock In
           </button>
         </div>
 
@@ -2006,7 +2006,7 @@ export function LoopCountMicrogame({
         </h3>
 
         <p className="mt-2 text-sm text-muted-foreground">
-          Study the code, adjust your answer, then lock it in.
+           Study the code, set your answer with □ and ○, then press ✕ to lock it in.
         </p>
       </div>
 
@@ -2024,11 +2024,11 @@ export function LoopCountMicrogame({
       </div>
 
       <div className="mx-auto rounded-full bg-card/90 px-5 py-3 text-center text-xs text-muted-foreground">
-        <span>Keyboard: Space +1 • Backspace −1 • Enter Lock In</span>
+        <span>Controller: □ add one • ○ take one away • ✕ lock in</span>
+        <span className="mx-3">•</span>
+        <span>Keyboard: P1 3 / 2 / 1 — P2 9 / 8 / 7</span>
         <span className="mx-3">•</span>
         <span>Mouse: − / + • Lock In</span>
-        <span className="mx-3">•</span>
-        <span>Controller: ↑ +1 • ↓ / ○ −1 • ✕ Lock In</span>
       </div>
 
       <div className="text-center">

@@ -5,7 +5,6 @@ import type {
   Difficulty,
   GameMode,
   GameState,
-  HowToOrigin,
   Overlay,
   RobotMode,
   RoundResult,
@@ -17,7 +16,6 @@ import type {
 
 export type GameAction =
   | { type: 'GO_TO'; screen: Screen }
-  | { type: 'OPEN_HOW_TO'; origin: HowToOrigin }
   | { type: 'SELECT_MODE'; mode: GameMode }
   | { type: 'SELECT_DIFFICULTY'; difficulty: Difficulty }
   | { type: 'SET_ROBOT_MODE'; robotMode: RobotMode }
@@ -42,7 +40,6 @@ export type GameAction =
 export const initialGameState: GameState = {
   screen: 'menu',
   overlay: null,
-  howToOrigin: 'menu',
   mode: null,
   difficulty: null,
   robotMode: 'physical',
@@ -165,8 +162,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'GO_TO':
       return { ...state, screen: action.screen, overlay: null }
 
-    case 'OPEN_HOW_TO':
-      return { ...state, screen: 'howto', howToOrigin: action.origin, overlay: null }
+    
 
     case 'SELECT_MODE':
       return { ...state, mode: action.mode, screen: 'difficulty' }

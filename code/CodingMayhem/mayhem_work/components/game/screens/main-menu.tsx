@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BookOpen, FlaskConical, GraduationCap, Play, Settings } from 'lucide-react'
+import { FlaskConical, GraduationCap, Play, Settings } from 'lucide-react'
 import { useGame } from '@/lib/game/game-context'
 import { useGameInput } from '@/lib/game/input'
 import { ArcadeButton } from '../arcade-button'
@@ -31,10 +31,7 @@ export function MainMenu() {
       label: 'Tutorial',
       action: () => dispatch({ type: 'GO_TO', screen: 'tutorial' }),
     },
-    {
-      label: 'How to Play',
-      action: () => dispatch({ type: 'OPEN_HOW_TO', origin: 'menu' }),
-    },
+
     ...(process.env.NODE_ENV === 'development'
       ? [
           {
@@ -177,22 +174,14 @@ export function MainMenu() {
             {tutorialDone === false ? 'Start Here · Tutorial' : 'Tutorial'}
           </ArcadeButton>
 
-          <ArcadeButton
-            size="lg"
-            tone="neutral"
-            onClick={menuItems[2].action}
-            className={highlight(2)}
-          >
-            <BookOpen className="size-5" aria-hidden="true" />
-            How to Play
-          </ArcadeButton>
+         
 
           {process.env.NODE_ENV === 'development' && (
             <ArcadeButton
               size="lg"
               tone="neutral"
-              onClick={menuItems[3].action}
-              className={highlight(3)}
+              onClick={menuItems[2].action}
+              className={highlight(2)}
             >
               <FlaskConical className="size-5" aria-hidden="true" />
               Dev Lab
