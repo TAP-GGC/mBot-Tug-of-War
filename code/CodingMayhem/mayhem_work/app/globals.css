@@ -440,6 +440,40 @@
   }
 }
 
-.animate-shake {
-  animation: code-order-shake 350ms ease-in-out;
+@keyframes extreme-shake {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+
+  15% {
+    transform: translateX(-7px) rotate(-1deg);
+  }
+
+  30% {
+    transform: translateX(8px) rotate(1deg);
+  }
+
+  45% {
+    transform: translateX(-9px) rotate(-1.5deg);
+  }
+
+  60% {
+    transform: translateX(7px) rotate(1deg);
+  }
+
+  75% {
+    transform: translateX(-4px) rotate(-0.5deg);
+  }
+
+  90% {
+    transform: translateX(2px);
+  }
+
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+.animate-extreme-shake {
+  animation: extreme-shake 500ms ease-out;
 }

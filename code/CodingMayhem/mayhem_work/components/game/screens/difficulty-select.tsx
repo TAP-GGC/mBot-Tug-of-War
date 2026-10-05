@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { Flame, Skull, Sprout, Zap } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
@@ -9,6 +10,7 @@ import type { Difficulty } from '@/lib/game/types'
 import { ArcadeButton } from '../arcade-button'
 import { DifficultyPips } from '../difficulty-badge'
 import { ScreenHeader } from '../screen-header'
+import { useGameInput } from '@/lib/game/input'
 
 const ICONS: Record<Difficulty, typeof Zap> = {
   easy: Sprout,
@@ -17,7 +19,17 @@ const ICONS: Record<Difficulty, typeof Zap> = {
   extreme: Skull,
 }
 
-function DifficultyCard({ difficulty, onSelect }: { difficulty: Difficulty; onSelect: () => void }) {
+function DifficultyCard({
+  difficulty,
+  onSelect,
+  selected,
+  extremeRumble,
+}: {
+  difficulty: Difficulty
+  onSelect: () => void
+  selected: boolean
+  extremeRumble: boolean
+}) {
   const info = DIFFICULTIES[difficulty]
   const Icon = ICONS[difficulty]
   const color = info.colorVar
@@ -25,12 +37,21 @@ function DifficultyCard({ difficulty, onSelect }: { difficulty: Difficulty; onSe
 
   return (
     <article
-      className={cn(
-        'arcade-panel group relative flex flex-col overflow-hidden rounded-3xl p-6 transition-all duration-300 hover:-translate-y-2',
-        intensity >= 3 && 'arcade-glow',
-        intensity === 4 && 'hover:animate-shake',
-      )}
-      style={{ '--glow-color': color } as CSSProperties}
+          className={cn(
+      'arcade-panel group relative flex flex-col overflow-hidden rounded-3xl p-6 transition-all duration-300',
+      intensity === 4 && 'hover:animate-shake',
+      intensity === 4 && extremeRumble && 'animate-extreme-shake',
+'ring-1',
+'hover:ring-4',
+'hover:brightness-125',
+selected && 'scale-[1.03] -translate-y-2 ring-4 brightness-125 shadow-2xl z-10',
+    )}
+       style={
+  {
+    '--glow-color': color,
+    '--tw-ring-color': color,
+  } as CSSProperties
+}
     >
       <div
         className="pointer-events-none absolute inset-0 opacity-60 transition-opacity duration-300 group-hover:opacity-100"
@@ -84,6 +105,68 @@ function DifficultyCard({ difficulty, onSelect }: { difficulty: Difficulty; onSe
 
 export function DifficultySelect() {
   const { state, dispatch } = useGame()
+  const [selected, setSelected] = useState(0)
+const [extremeRumble, setExtremeRumble] = useState(false)
+  useGameInput((event) => {
+  if (event.player !== 1) return
+
+  const moveSelection = (direction: 1 | -1) => {
+    setSelected((current) => {
+      const next =
+        (current + direction + DIFFICULTY_ORDER.length) %
+        DIFFICULTY_ORDER.length
+
+      // Extreme = index 3
+      if (next === 3) {
+        setExtremeRumble(true)
+
+        // One controller rumble
+        const pads = navigator.getGamepads?.() ?? []
+        const pad = Array.from(pads).find(
+          (gamepad) => gamepad?.connected,
+        )
+
+        const actuator = pad?.vibrationActuator
+
+        if (actuator) {
+          actuator
+            .playEffect('dual-rumble', {
+              duration: 450,
+              strongMagnitude: 1.0,
+              weakMagnitude: 0.7,
+            })
+            .catch(() => {})
+        }
+
+        // Stop the visual shake after one pulse
+        window.setTimeout(() => {
+          setExtremeRumble(false)
+        }, 500)
+      }
+
+      return next
+    })
+  }
+
+  if (event.input === 'left' || event.input === 'up') {
+    moveSelection(-1)
+  }
+
+  if (event.input === 'right' || event.input === 'down') {
+    moveSelection(1)
+  }
+
+  if (event.input === 'cross') {
+    dispatch({
+      type: 'SELECT_DIFFICULTY',
+      difficulty: DIFFICULTY_ORDER[selected],
+    })
+  }
+
+  if (event.input === 'circle') {
+    dispatch({ type: 'GO_TO', screen: 'mode' })
+  }
+})
   const modeLabel = state.mode ? MODES[state.mode].title : 'Game'
 
   return (
@@ -96,11 +179,15 @@ export function DifficultySelect() {
       />
       <div className="mt-12 grid grid-cols-4 gap-6">
         {DIFFICULTY_ORDER.map((d) => (
-          <DifficultyCard
-            key={d}
-            difficulty={d}
-            onSelect={() => dispatch({ type: 'SELECT_DIFFICULTY', difficulty: d })}
-          />
+         <DifficultyCard
+  key={d}
+  difficulty={d}
+  selected={selected === DIFFICULTY_ORDER.indexOf(d)}
+  extremeRumble={extremeRumble}
+  onSelect={() =>
+    dispatch({ type: 'SELECT_DIFFICULTY', difficulty: d })
+  }
+/>
         ))}
       </div>
     </div>

@@ -49,7 +49,11 @@ function ModeCard({
 
   return (
     <article
-      className="arcade-panel group relative flex min-h-[30rem] h-full flex-col overflow-hidden rounded-3xl p-8 transition-all duration-300 hover:-translate-y-2 hover:arcade-glow hover:scale-[1.02]"
+     className={`arcade-panel group relative flex min-h-[30rem] h-full flex-col overflow-hidden rounded-3xl p-8 transition-all duration-300 ${
+        selected
+          ? 'arcade-glow scale-[1.02] -translate-y-2 ring-2 ring-[var(--glow-color)]'
+          : ''
+      }`}
       style={{ '--glow-color': style.color } as CSSProperties}
     >
       <div
