@@ -243,7 +243,10 @@ function PlayPhase({ session, paused }: { session: SessionState; paused: boolean
   const remaining = usePausableTimer(session.microgame.timeLimit * 1000, paused || !isPlaying, () => {
     // Loop Count and Algorithm Arena own their internal question timers so they can
     // grade the hidden input count instead of being marked as a generic timeout.
-    if (session.microgame.kind === 'loop-count' || session.microgame.kind === 'algorithm-arena' || session.microgame.kind === 'match-pairs') return
+    if (
+  session.microgame.kind === 'loop-count' ||
+  session.microgame.kind === 'algorithm-arena'
+) return
     if (session.mode === 'versus') {
       if (!session.roundResults[1]) resolve({ outcome: 'timeout', player: 1, explanation: 'Player 1 did not answer before the timer expired.', correctAnswer: 'Time expired.' })
       if (!session.roundResults[2]) resolve({ outcome: 'timeout', player: 2, explanation: 'Player 2 did not answer before the timer expired.', correctAnswer: 'Time expired.' })
@@ -371,7 +374,7 @@ useEffect(() => {
   const roundKey = `${session.id}-${session.round}`
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-[1400px] flex-col px-8 py-6">
+    <div className="relative z-10 mx-auto flex h-[100dvh] w-full max-w-[1600px] flex-col overflow-hidden px-[clamp(1rem,3vw,3rem)] py-[clamp(0.75rem,2vh,1.5rem)] pointer-events-auto">
       {session.phase === 'intro' && <IntroPhase key={`${roundKey}-intro`} session={session} paused={isPaused} onDone={() => dispatch({ type: 'SET_PHASE', phase: 'countdown' })} />}
       {session.phase === 'countdown' && <MicrogameIntro key={`${roundKey}-countdown`} microgame={session.microgame} round={session.round} dimmed><Countdown paused={isPaused} onComplete={() => dispatch({ type: 'SET_PHASE', phase: 'playing' })} /></MicrogameIntro>}
       {(session.phase === 'playing' || session.phase === 'result') && <PlayPhase key={`${roundKey}-play`} session={session} paused={isPaused} />}

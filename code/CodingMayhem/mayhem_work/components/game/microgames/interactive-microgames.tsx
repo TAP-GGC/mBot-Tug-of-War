@@ -359,27 +359,49 @@ export function CodeBuildMicrogame({
 
       const sequence = sequences[p]
       const blocks = payload.blocks
+      if (
+        event.input === 'up' ||
+        event.input === 'down' ||
+        event.input === 'left' ||
+        event.input === 'right'
+      ) {
+        setSelectedBlocks((prev) => {
+          const current = prev[p]
+          const columns = 2
+          const rows = Math.ceil(blocks.length / columns)
 
-      if (event.input === 'up') {
-        setSelectedBlocks((prev) => ({
-          ...prev,
-          [p]: Math.max(
-            0,
-            prev[p] - 1
-          ),
-        }))
+          let row = Math.floor(current / columns)
+          let column = current % columns
+
+          if (event.input === 'up') {
+            row = Math.max(0, row - 1)
+          }
+
+          if (event.input === 'down') {
+            row = Math.min(rows - 1, row + 1)
+          }
+
+          if (event.input === 'left') {
+            column = Math.max(0, column - 1)
+          }
+
+          if (event.input === 'right') {
+            column = Math.min(columns - 1, column + 1)
+          }
+
+          let next = row * columns + column
+
+          // Don't land on an empty spot in the final row.
+          if (next >= blocks.length) {
+            next = blocks.length - 1
+          }
+
+          return {
+            ...prev,
+            [p]: next,
+          }
+        })
       }
-
-      if (event.input === 'down') {
-        setSelectedBlocks((prev) => ({
-          ...prev,
-          [p]: Math.min(
-            blocks.length - 1,
-            prev[p] + 1
-          ),
-        }))
-      }
-
       if (event.input === 'cross') {
         place(
           selectedBlocks[p],
@@ -443,12 +465,12 @@ export function CodeBuildMicrogame({
         </div>
 
         {/* Program slots */}
-        <div className="rounded-2xl border-2 border-border bg-card/60 p-2">
+        <div className="rounded-2xl border-2 border-border bg-card/60 p-1.5">
           <div className="mb-2 font-display text-[10px] uppercase tracking-wider text-muted-foreground">
             Program execution order
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             {payload.correctOrder.map((_, position) => {
               const blockIndex = sequence[position]
               const block =
@@ -460,7 +482,7 @@ export function CodeBuildMicrogame({
                 <div
                   key={position}
                   className={cn(
-                    'flex min-h-9 items-center gap-2 rounded-xl border px-3 py-1.5 font-mono text-xs transition-all duration-300',
+                    'flex min-h-7 items-center gap-2 rounded-lg border px-2 py-1 font-mono text-[11px] transition-all duration-300',
                     block
                       ? 'border-accent/60 bg-accent/10'
                       : 'border-dashed border-border bg-background/40'
@@ -512,7 +534,7 @@ export function CodeBuildMicrogame({
         )}
 
         {/* Available blocks */}
-        <div className="grid min-h-0 flex-1 gap-1.5 overflow-y-auto pr-1">
+        <div className="grid min-h-0 flex-1 grid-cols-2 gap-2 overflow-hidden p-2">
           {payload.blocks.map((block, i) => {
             const used = sequence.includes(i)
             const position = sequence.indexOf(i)
@@ -529,7 +551,7 @@ export function CodeBuildMicrogame({
                 }
                 onClick={() => place(i, p)}
                 className={cn(
-                 'group flex items-center gap-3 rounded-xl border-2 px-4 py-2 text-left font-mono transition-all duration-200',
+                'group flex min-h-0 min-w-0 items-center gap-2 rounded-xl border-2 px-3 py-2 text-left font-mono transition-all duration-200',
                   used
                     ? 'border-success/40 bg-success/5 opacity-40'
                     : selected === i
@@ -546,7 +568,7 @@ export function CodeBuildMicrogame({
                     : i + 1}
                 </span>
 
-                <code className="text-sm">
+                <code className="text-xs font-medium text-foreground">
                   {block}
                 </code>
 
@@ -899,39 +921,61 @@ export function MatchPairsMicrogame({ definition, active, player, onResolve }: M
   const [mistakes, setMistakes] = useState(0)
   const [attemptKey, setAttemptKey] = useState(0)
   const maxMistakes = 5
+  const [matchSide, setMatchSide] = useState<'left' | 'right'>('left')
 
   const recordMistake = (playerId: PlayerId, timedOut = false) => {
-    if (!active || mistakes >= maxMistakes) return
-    const nextMistakes = mistakes + 1
-    setMistakes(nextMistakes)
-    setSelectedLeft(null)
-    setSelectedRight(null)
-    setAttemptKey((value) => value + 1)
-    if (nextMistakes >= maxMistakes) {
-      onResolve({
-        outcome: 'failure',
-        player: playerId,
-        explanation: timedOut
-          ? `You ran out of time too many times. You used all ${maxMistakes} mistakes. ${payload.explanation}`
-          : `You used all ${maxMistakes} mistakes. ${payload.explanation}`,
-        correctAnswer: 'Match every item correctly.',
-      })
-    }
+  if (!active || mistakes >= maxMistakes) return
+
+  const nextMistakes = mistakes + 1
+
+  setMistakes(nextMistakes)
+  setSelectedLeft(null)
+  setSelectedRight(null)
+  setMatchSide('left')
+  setAttemptKey((value) => value + 1)
+
+  if (nextMistakes >= maxMistakes) {
+    onResolve({
+      outcome: 'failure',
+      player: playerId,
+      explanation: timedOut
+        ? `You ran out of time too many times. You used all ${maxMistakes} mistakes. ${payload.explanation}`
+        : `You used all ${maxMistakes} mistakes. ${payload.explanation}`,
+      correctAnswer: 'Match every item correctly.',
+    })
+  }
+}
+
+  const chooseRight = (
+  rightIndex: number,
+  playerId: PlayerId = 1,
+) => {
+  if (!active || selectedLeft === null) return
+  if (matched.includes(selectedLeft)) return
+
+  const correct = payload.pairs[selectedLeft] === rightIndex
+
+  if (!correct) {
+    recordMistake(playerId)
+    return
   }
 
-  const chooseRight = (rightIndex: number, playerId: PlayerId = 1) => {
-    if (!active || selectedLeft === null || matched.includes(selectedLeft)) return
-    const correct = payload.pairs[selectedLeft] === rightIndex
-    if (!correct) {
-      recordMistake(playerId)
-      return
-    }
-    const next = [...matched, selectedLeft]
-    setMatched(next)
-    setSelectedRight(null)
-    setSelectedLeft(null)
-    if (next.length === payload.left.length) onResolve({ outcome: 'success', player: playerId, explanation: payload.explanation, correctAnswer: 'All pairs matched.' })
+  const next = [...matched, selectedLeft]
+
+  setMatched(next)
+  setSelectedLeft(null)
+  setSelectedRight(null)
+  setMatchSide('left')
+
+  if (next.length === payload.left.length) {
+    onResolve({
+      outcome: 'success',
+      player: playerId,
+      explanation: payload.explanation,
+      correctAnswer: 'All pairs matched.',
+    })
   }
+}
 
   const attemptDurationMs = Math.max(7000, Math.min(12000, definition.timeLimit * 1000))
   const attemptRemaining = useQuestionCountdown(
@@ -941,27 +985,73 @@ export function MatchPairsMicrogame({ definition, active, player, onResolve }: M
     () => recordMistake(player ?? 1, true),
   )
 
-  useGameInput((event) => {
-    if (event.player !== (player ?? 1)) return
-    if (event.input === 'up' || event.input === 'down') {
+useGameInput((event) => {
+  if (event.player !== (player ?? 1)) return
+
+  const direction = event.input === 'down' ? 1 : -1
+
+  if (event.input === 'up' || event.input === 'down') {
+    if (matchSide === 'left') {
       setSelectedLeft((current) => {
-        let next = current === null ? 0 : current + (event.input === 'down' ? 1 : -1)
+        let next = current === null
+          ? 0
+          : current + direction
+
         next = (next + payload.left.length) % payload.left.length
-        for (let i = 0; i < payload.left.length && matched.includes(next); i += 1) {
-          next = (next + (event.input === 'down' ? 1 : -1) + payload.left.length) % payload.left.length
+
+        for (
+          let i = 0;
+          i < payload.left.length && matched.includes(next);
+          i += 1
+        ) {
+          next = (next + direction + payload.left.length) % payload.left.length
         }
-        setSelectedRight(null)
+
+        return next
+      })
+    } else {
+      setSelectedRight((current) => {
+        let next = current === null
+          ? 0
+          : current + direction
+
+        next = (next + payload.right.length) % payload.right.length
+
+        for (
+          let i = 0;
+          i < payload.right.length;
+          i += 1
+        ) {
+          const matchedLeft = payload.pairs.indexOf(next)
+
+          if (!matched.includes(matchedLeft)) break
+
+          next = (next + direction + payload.right.length) % payload.right.length
+        }
+
         return next
       })
     }
-    if ((event.input === 'left' || event.input === 'right') && selectedLeft !== null) {
-      setSelectedRight((current) => {
-        const base = current === null ? (event.input === 'right' ? -1 : 0) : current
-        return event.input === 'right' ? (base + 1) % payload.right.length : (base + payload.right.length - 1) % payload.right.length
-      })
+
+    return
+  }
+
+  if (event.input === 'cross') {
+    if (matchSide === 'left') {
+      if (selectedLeft !== null) {
+        setSelectedRight(null)
+        setMatchSide('right')
+      }
+
+      return
     }
-    if (event.input === 'cross' && selectedLeft !== null && selectedRight !== null) chooseRight(selectedRight, event.player)
-  }, active)
+
+    if (selectedRight !== null) {
+      chooseRight(selectedRight, event.player)
+    }
+  }
+}, active)
+
 
   const remainingSeconds = Math.ceil(attemptRemaining / 1000)
 
@@ -984,7 +1074,7 @@ export function MatchPairsMicrogame({ definition, active, player, onResolve }: M
       <div className="space-y-3">
         <p className="font-display text-xs uppercase tracking-[0.2em] text-primary">Concepts</p>
         {payload.left.map((item, i) => (
-          <button key={item} type="button" disabled={!active || matched.includes(i)} onClick={() => { if (!active || matched.includes(i)) return; setSelectedLeft(i); setSelectedRight(null) }} className={cn('flex w-full items-center justify-between rounded-2xl border-2 px-5 py-5 font-mono transition-all', matched.includes(i) && 'border-success bg-success/10 opacity-50', selectedLeft === i && !matched.includes(i) ? 'border-accent bg-accent/10 -translate-x-1 ring-2 ring-accent/20' : 'border-border bg-surface/70')}>
+          <button key={item} type="button" disabled={!active || matched.includes(i)} onClick={() => { if (!active || matched.includes(i)) return; setSelectedLeft(i); setSelectedRight(null); setMatchSide('right') }} className={cn('flex w-full items-center justify-between rounded-2xl border-2 px-5 py-5 font-mono transition-all', matched.includes(i) && 'border-success bg-success/10 opacity-50', selectedLeft === i && !matched.includes(i) ? 'border-accent bg-accent/10 -translate-x-1 ring-2 ring-accent/20' : 'border-border bg-surface/70')}>
             <span>{item}</span>{matched.includes(i) && <span className="font-display text-success">✓</span>}
           </button>
         ))}
@@ -993,7 +1083,12 @@ export function MatchPairsMicrogame({ definition, active, player, onResolve }: M
         <p className="font-display text-xs uppercase tracking-[0.2em] text-secondary">{selectedLeft === null ? 'Select a concept first' : 'Choose its match'}</p>
         {payload.right.map((item, i) => {
           const isMatched = matched.includes(payload.pairs.indexOf(i))
-          return <button key={item} type="button" disabled={!active || selectedLeft === null || isMatched} onClick={() => { setSelectedRight(i); chooseRight(i, player ?? 1) }} className={cn('flex w-full rounded-2xl border-2 px-5 py-5 font-mono transition-all', isMatched && 'border-success bg-success/10 opacity-50', selectedRight === i && selectedLeft !== null && !isMatched ? 'border-accent bg-accent/10 translate-x-1 ring-2 ring-accent/20' : 'border-border bg-surface/70 hover:translate-x-1 hover:border-secondary')}>{item}</button>
+          return <button key={item} type="button" disabled={!active || selectedLeft === null || isMatched} onClick={() => {
+  if (!active || selectedLeft === null || isMatched) return
+
+  chooseRight(i, player ?? 1)
+
+}} className={cn('flex w-full rounded-2xl border-2 px-5 py-5 font-mono transition-all', isMatched && 'border-success bg-success/10 opacity-50', selectedRight === i && selectedLeft !== null && !isMatched ? 'border-accent bg-accent/10 translate-x-1 ring-2 ring-accent/20' : 'border-border bg-surface/70 hover:translate-x-1 hover:border-secondary')}>{item}</button>
         })}
       </div>
     </div>
@@ -1651,65 +1746,68 @@ const [scores, setScores] = useState<
         </div>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-2 divide-x divide-border/70">
-        {([1, 2] as TracePlayer[]).map((p) => {
-          const question = questions[p]
+      <div className="grid min-h-0 flex-1 grid-cols-2 divide-x divide-border/70 overflow-hidden">
+  {([1, 2] as TracePlayer[]).map((p) => {
+    const question = questions[p]
 
-          return (
-            <div key={p} className="min-w-0 p-5">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <div className="font-display text-sm uppercase">
-                    PLAYER {p}
-                  </div>
-
-                  <div className="text-xs text-muted-foreground">
-                    Question {questionIndex[p] + 1}
-                  </div>
-                </div>
-
-                <div className="font-display text-xl">
-                  {scores[p]} CORRECT
-                </div>
-              </div>
-
-              <CodeBlock code={question.code} />
-
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                {question.steps.map((step, i) => (
-                  <button
-                    key={`${step}-${i}`}
-                    type="button"
-                    disabled={!active || locked[p] || finished}
-                    onClick={() => answerVersus(p, i)}
-                    className={cn(
-                      'rounded-xl border-2 p-4 text-left font-mono transition-all',
-                      selected[p] === i
-                        ? 'border-accent bg-accent/10 -translate-y-1'
-                        : 'border-border bg-surface/70 hover:border-primary',
-                      locked[p] && 'cursor-not-allowed opacity-70'
-                    )}
-                  >
-                    <span className="mr-2 font-display">
-                      {i + 1}.
-                    </span>
-
-                    {step}
-                  </button>
-                ))}
-              </div>
+    return (
+      <div
+        key={p}
+        className="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden p-3"
+      >
+        <div className="flex shrink-0 items-center justify-between">
+          <div>
+            <div className="font-display text-xs uppercase">
+              PLAYER {p}
             </div>
-          )
-        })}
+            <div className="text-[9px] text-muted-foreground">
+              Question {questionIndex[p] + 1}
+            </div>
+          </div>
+
+          <div className="font-display text-sm">
+            {scores[p]} CORRECT
+          </div>
+        </div>
+
+        <div className="min-h-0 shrink-0 overflow-hidden rounded-xl">
+          <CodeBlock code={question.code} />
+        </div>
+
+        <div className="grid min-h-0 flex-1 grid-cols-2 gap-2">
+          {question.steps.map((step, i) => (
+            <button
+              key={`${step}-${i}`}
+              type="button"
+              disabled={!active || locked[p] || finished}
+              onClick={() => answerVersus(p, i)}
+              className={cn(
+               'flex min-h-0 items-center rounded-xl border-2 px-3 py-2 text-left font-mono text-base font-semibold leading-tight text-foreground transition-all',
+                selected[p] === i
+                  ? 'border-accent bg-accent/10 -translate-y-0.5'
+                  : 'border-border bg-surface/70 hover:border-primary',
+                locked[p] && 'cursor-not-allowed opacity-70',
+              )}
+            >
+             <span className="mr-2 shrink-0 font-display text-sm font-bold text-foreground"> 
+                {i + 1}.
+              </span>
+              {step}
+            </button>
+          ))}
+        </div>
       </div>
-    </div>
+    )
+    })}
+</div>
+</div>
   )
 }
 function LearningChoiceButtons({ options, active, selected, correctIndex, onChoose }: { options: string[]; active: boolean; selected: number | null; correctIndex: number; onChoose: (index: number) => void }) {
   return (
     <div className="mx-auto grid w-full max-w-4xl grid-cols-2 gap-4">
       {options.map((option, i) => (
-        <button key={`${option}-${i}`} type="button" disabled={!active || selected !== null} onClick={() => onChoose(i)} className={cn('arcade-btn min-h-24 rounded-2xl px-5 py-4 text-left font-mono text-xl', selected === i && (i === correctIndex ? 'ring-4 ring-success' : 'ring-4 ring-danger'), selected !== null && i === correctIndex && 'ring-2 ring-success')}>
+        <button key={`${option}-${i}`} type="button" disabled={!active || selected !== null} onClick={() => onChoose(i)} className={cn('arcade-btn min-h-24 rounded-2xl px-5 py-4 text-left font-mono text-xl font-semibold text-foreground', selected === i && (i === correctIndex ? 'ring-4 ring-success' : 'ring-4 ring-danger'), selected !== null && i === correctIndex && 'ring-2 ring-success')}>
           <ControllerGlyph input={CHOICE_INPUTS[i]} size="md" /> <span className="ml-3">{option}</span>
         </button>
       ))}
@@ -2130,133 +2228,403 @@ function makeArenaPrograms(maze: string[], pos: ArenaPos, crown: ArenaPos, seed:
   return programs
 }
 
-export function AlgorithmArenaMicrogame({ definition, active, onResolve }: MicrogameProps<AlgorithmArenaPayload>) {
+export function AlgorithmArenaMicrogame({
+  definition,
+  mode,
+  active,
+  player,
+  onResolve,
+}: MicrogameProps<AlgorithmArenaPayload>) {
   const { payload } = definition
-  const [positions, setPositions] = useState<Record<PlayerId, ArenaPos>>({ 1: payload.start1, 2: payload.start2 })
-  const [question, setQuestion] = useState<Record<PlayerId, number>>({ 1: 0, 2: 0 })
-  const [busy, setBusy] = useState<Record<PlayerId, boolean>>({ 1: false, 2: false })
-  const [feedback, setFeedback] = useState<Record<PlayerId, string>>({ 1: '', 2: '' })
-  const [questionRemaining, setQuestionRemaining] = useState<Record<PlayerId, number>>({ 1: 20, 2: 20 })
+  const isSolo = mode === 'solo'
+
+  const [positions, setPositions] = useState<Record<PlayerId, ArenaPos>>({
+    1: payload.start1,
+    2: payload.start2,
+  })
+
+  const [question, setQuestion] = useState<Record<PlayerId, number>>({
+    1: 0,
+    2: 0,
+  })
+
+  const [busy, setBusy] = useState<Record<PlayerId, boolean>>({
+    1: false,
+    2: false,
+  })
+
+  const [feedback, setFeedback] = useState<Record<PlayerId, string>>({
+    1: '',
+    2: '',
+  })
+
   const [raceRemaining, setRaceRemaining] = useState(payload.raceSeconds)
   const resolvedRef = useRef(false)
 
   const difficulty = definition.difficulty
-  const programs = useMemo(() => ({
-    1: makeArenaPrograms(payload.maze, positions[1], payload.crown, question[1] + 11, difficulty),
-    2: makeArenaPrograms(payload.maze, positions[2], payload.crown, question[2] + 29, difficulty),
-  }), [payload.maze, payload.crown, positions, question, difficulty])
 
+  const programs = useMemo(
+    () => ({
+      1: makeArenaPrograms(
+        payload.maze,
+        positions[1],
+        payload.crown,
+        question[1] + 11,
+        difficulty,
+      ),
+      2: makeArenaPrograms(
+        payload.maze,
+        positions[2],
+        payload.crown,
+        question[2] + 29,
+        difficulty,
+      ),
+    }),
+    [payload.maze, payload.crown, positions, question, difficulty],
+  )
 
+  // Main race timer.
   useEffect(() => {
-  if (!active || resolvedRef.current) return
+    if (!active || resolvedRef.current) return
 
-  const id = window.setInterval(() => {
-    setRaceRemaining((value) => Math.max(0, value - 1))
+    const id = window.setInterval(() => {
+      setRaceRemaining((value) => Math.max(0, value - 1))
+    }, 1000)
 
-    // question timer logic...
-  }, 1000)
+    return () => window.clearInterval(id)
+  }, [active])
 
-  return () => window.clearInterval(id)
-}, [active, busy])
-
+  // Time out the round.
   useEffect(() => {
-  if (!active || resolvedRef.current || raceRemaining > 0) return
+    if (!active || resolvedRef.current || raceRemaining > 0) return
 
-  resolvedRef.current = true
+    resolvedRef.current = true
 
-  onResolve({
-    outcome: 'timeout',
-    player: 1,
-    explanation:
-      'The race timer expired. Loops help a program repeat movement, but the robot still needs the right path through the maze.',
-    correctAnswer: 'Use loops to repeat movement.',
-  })
+    if (isSolo) {
+      onResolve({
+        outcome: 'timeout',
+        player: player ?? 1,
+        explanation:
+          'Time ran out before the robot reached the crown. Choose the movement program that follows the open path.',
+        correctAnswer: 'Reach the crown.',
+      })
+      return
+    }
 
-  onResolve({
-    outcome: 'timeout',
-    player: 2,
-    explanation:
-      'The race timer expired. Loops help a program repeat movement, but the robot still needs the right path through the maze.',
-    correctAnswer: 'Use loops to repeat movement.',
-  })
-}, [active, raceRemaining, onResolve])
+    onResolve({
+      outcome: 'timeout',
+      player: 1,
+      explanation:
+        'The race timer expired before either player reached the crown.',
+      correctAnswer: 'Reach the crown.',
+    })
 
+    onResolve({
+      outcome: 'timeout',
+      player: 2,
+      explanation:
+        'The race timer expired before either player reached the crown.',
+      correctAnswer: 'Reach the crown.',
+    })
+  }, [active, raceRemaining, isSolo, player, onResolve])
 
-  const execute = (player: PlayerId, index: number) => {
-    if (!active || busy[player] || resolvedRef.current) return
-    const program = programs[player][index]!
-    setBusy((b) => ({ ...b, [player]: true }))
-    setFeedback((f) => ({ ...f, [player]: 'EXECUTING…' }))
+  const execute = (playerId: PlayerId, index: number) => {
+    if (!active || busy[playerId] || resolvedRef.current) return
+
+    const program = programs[playerId][index]
+    if (!program) return
+
+    setBusy((current) => ({
+      ...current,
+      [playerId]: true,
+    }))
+
+    setFeedback((current) => ({
+      ...current,
+      [playerId]: 'EXECUTING…',
+    }))
+
     let stepIndex = 0
+
     const step = () => {
       if (resolvedRef.current) return
+
       const move = program.moves[stepIndex]
+
       if (move) {
-        setPositions((current) => ({ ...current, [player]: arenaStep(payload.maze, current[player], move) }))
+        setPositions((current) => ({
+          ...current,
+          [playerId]: arenaStep(
+            payload.maze,
+            current[playerId],
+            move,
+          ),
+        }))
+
         stepIndex += 1
         window.setTimeout(step, 160)
         return
       }
+
       setPositions((current) => {
-        const reached = current[player][0] === payload.crown[0] && current[player][1] === payload.crown[1]
+        const reached =
+          current[playerId][0] === payload.crown[0] &&
+          current[playerId][1] === payload.crown[1]
+
         if (reached && !resolvedRef.current) {
           resolvedRef.current = true
-          const loser: PlayerId = player === 1 ? 2 : 1
-          onResolve({ outcome: 'success', player, explanation: 'You traced the movement program correctly and reached the crown.', correctAnswer: 'Reach the crown.' })
-          onResolve({ outcome: 'failure', player: loser, explanation: 'Your opponent reached the crown first. Trace each loop before choosing a movement program.', correctAnswer: 'Choose the program that advances through the open path.' })
+
+          if (isSolo) {
+            onResolve({
+              outcome: 'success',
+              player: playerId,
+              explanation:
+                'You traced the movement program correctly and reached the crown.',
+              correctAnswer: 'Reach the crown.',
+            })
+          } else {
+            const loser: PlayerId = playerId === 1 ? 2 : 1
+
+            onResolve({
+              outcome: 'success',
+              player: playerId,
+              explanation:
+                'You traced the movement program correctly and reached the crown.',
+              correctAnswer: 'Reach the crown.',
+            })
+
+            onResolve({
+              outcome: 'failure',
+              player: loser,
+              explanation:
+                'Your opponent reached the crown first. Trace each program before choosing.',
+              correctAnswer:
+                'Choose the program that advances through the open path.',
+            })
+          }
         }
+
         return current
       })
-      setBusy((b) => ({ ...b, [player]: false }))
-      setQuestion((q) => ({ ...q, [player]: q[player] + 1 }))
-      setQuestionRemaining((q) => ({ ...q, [player]: 20 }))
-      setFeedback((f) => ({ ...f, [player]: 'Choose your next program' }))
+
+      setBusy((current) => ({
+        ...current,
+        [playerId]: false,
+      }))
+
+      setQuestion((current) => ({
+        ...current,
+        [playerId]: current[playerId] + 1,
+      }))
+
+      setFeedback((current) => ({
+        ...current,
+        [playerId]: 'Choose your next program',
+      }))
     }
+
     step()
   }
 
-  useGameInput((event) => {
-    if (event.player !== 1 && event.player !== 2) return
-    const index = CHOICE_INPUTS.indexOf(event.input as (typeof CHOICE_INPUTS)[number])
-    if (index >= 0) execute(event.player, index)
-  }, active)
+  useGameInput(
+    (event) => {
+      if (isSolo && event.player !== (player ?? 1)) return
+      if (!isSolo && event.player !== 1 && event.player !== 2) return
+
+      const answeringPlayer = isSolo
+        ? player ?? 1
+        : event.player
+
+      const index = CHOICE_INPUTS.indexOf(
+        event.input as (typeof CHOICE_INPUTS)[number],
+      )
+
+      if (index >= 0) {
+        execute(answeringPlayer, index)
+      }
+    },
+    active,
+  )
 
   const cell = (r: number, c: number) => {
-    if (positions[1][0] === r && positions[1][1] === c) return <span className="text-lg">🤖</span>
-    if (positions[2][0] === r && positions[2][1] === c) return <span className="text-lg">🤖</span>
-    if (payload.crown[0] === r && payload.crown[1] === c) return <span className="text-lg">👑</span>
+    if (
+      positions[1][0] === r &&
+      positions[1][1] === c
+    ) {
+      return <span className="text-base">🤖</span>
+    }
+
+    if (
+      !isSolo &&
+      positions[2][0] === r &&
+      positions[2][1] === c
+    ) {
+      return <span className="text-base">🤖</span>
+    }
+
+    if (
+      payload.crown[0] === r &&
+      payload.crown[1] === c
+    ) {
+      return <span className="text-base">👑</span>
+    }
+
     return null
   }
 
-  return (
-    <div className="flex flex-1 flex-col gap-4 overflow-hidden p-4">
-      <div className="flex items-center justify-between rounded-2xl border border-border bg-card/80 px-5 py-3">
-        <div><p className="font-display text-xs uppercase tracking-[0.18em] text-primary">Race Time</p><p className="font-display text-2xl">{raceRemaining}s</p></div>
-        <p className="text-center text-xs text-muted-foreground">Choose a program → execute it → get a new program set.</p>
-        <div className="text-right"><p className="font-display text-xs uppercase tracking-[0.18em] text-accent">CROWN</p><p className="font-display text-sm">FIRST THERE WINS</p></div>
+  const renderPrograms = (playerId: PlayerId) => (
+    <div className="flex min-h-0 flex-col rounded-2xl border border-border bg-card/80 p-2">
+      <div className="mb-1 flex shrink-0 items-center justify-between">
+        <span className="font-display text-xs uppercase">
+          {isSolo ? 'Programs' : `Player ${playerId}`}
+        </span>
+
+        <span className="font-display text-[10px] text-accent">
+          Q{question[playerId] + 1}
+        </span>
       </div>
-      <div className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-4">
-        {([1, 2] as const).map((player) => (
-          <div key={player} className="rounded-2xl border border-border bg-card/80 p-3">
-            <div className="mb-2 flex items-center justify-between"><span className="font-display text-sm uppercase">Player {player}</span><span className="font-display text-sm text-accent">{questionRemaining[player]}s</span></div>
-            <div className="grid grid-cols-2 gap-2">
-              {programs[player].map((program, i) => (
-                <button key={`${player}-${question[player]}-${i}`} type="button" disabled={!active || busy[player]} onClick={() => execute(player, i)} className="min-h-28 rounded-xl border-2 border-border bg-surface/80 p-3 text-left transition hover:border-accent disabled:opacity-50">
-                  <div className="mb-2 flex items-center justify-between"><span className="font-display text-sm">{CHOICE_INPUTS[i] === 'cross' ? '✕' : CHOICE_INPUTS[i] === 'circle' ? '○' : CHOICE_INPUTS[i] === 'square' ? '□' : '△'}</span><span className="text-[10px] uppercase text-muted-foreground">Program {i + 1}</span></div>
-                  <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed">{program.code}</pre>
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-[11px] text-muted-foreground">{feedback[player] || 'Choose the movement program that advances toward the crown.'}</p>
-          </div>
+
+      <div className="grid min-h-0 flex-1 grid-cols-2 gap-1.5">
+        {programs[playerId].map((program, i) => (
+          <button
+  key={`${playerId}-${question[playerId]}-${i}`}
+  type="button"
+  disabled={!active || busy[playerId]}
+  onClick={() => execute(playerId, i)}
+  className={cn(
+    'flex min-h-0 flex-col overflow-hidden rounded-xl border-2 border-border bg-surface/80 p-3 text-left text-foreground transition-all',
+    'hover:-translate-y-0.5 hover:border-accent',
+    busy[playerId] && 'opacity-60',
+  )}
+>
+  <div className="mb-2 flex shrink-0 items-center justify-between">
+    <span className="font-display text-sm font-bold text-primary">
+      {['✕', '○', '□', '△'][i]}
+    </span>
+
+    <span className="text-[10px] font-bold uppercase text-foreground">
+      {i + 1}
+    </span>
+  </div>
+
+  <pre className="min-h-0 overflow-hidden whitespace-pre-wrap font-mono text-xs font-medium leading-snug text-foreground">
+    {program.code}
+  </pre>
+</button>
         ))}
       </div>
-      <div className="mx-auto grid aspect-square w-full max-w-[620px] overflow-hidden rounded-2xl border border-border bg-surface/50" style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}>
-        {payload.maze.flatMap((row, r) => [...row].map((char, c) => <div key={`${r}-${c}`} className={cn('flex items-center justify-center border border-border/20 text-center', char === '#' ? 'bg-card' : 'bg-background/60')}>{cell(r, c)}</div>))}
+
+      <p className="mt-1 shrink-0 truncate text-[9px] text-muted-foreground">
+        {feedback[playerId] ||
+          'Choose the program that reaches the crown.'}
+      </p>
+    </div>
+  )
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden p-2">
+      {/* Header */}
+      <div className="flex shrink-0 items-center justify-between rounded-2xl border border-border bg-card/80 px-4 py-2">
+        <div>
+          <p className="font-display text-[9px] uppercase tracking-[0.18em] text-primary">
+            {isSolo ? 'Algorithm Arena' : 'Race Time'}
+          </p>
+
+          <p className="font-display text-xl leading-none">
+            {raceRemaining}s
+          </p>
+        </div>
+
+        <p className="text-center text-[9px] text-muted-foreground">
+          {isSolo
+            ? 'Choose the program that moves the robot to the crown.'
+            : 'Choose a program → execute it → reach the crown.'}
+        </p>
+
+        <div className="text-right">
+          <p className="font-display text-[9px] uppercase tracking-[0.18em] text-accent">
+            Crown
+          </p>
+
+          <p className="font-display text-[10px] uppercase">
+            {isSolo ? 'Reach it' : 'First there wins'}
+          </p>
+        </div>
       </div>
+
+      {/* Main arena */}
+      {isSolo ? (
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.6fr)_minmax(240px,0.75fr)] items-center gap-3 overflow-hidden">
+          {/* BIG SOLO MAZE */}
+          <div className="flex min-h-0 h-full items-center justify-center overflow-hidden rounded-2xl border border-border bg-surface/40 p-2">
+            <div
+              className="grid aspect-square w-full max-h-full max-w-[min(62vh,620px)] overflow-hidden rounded-xl border border-border bg-background/50"
+              style={{
+                gridTemplateColumns: 'repeat(15, minmax(0, 1fr))',
+                gridTemplateRows: 'repeat(15, minmax(0, 1fr))',
+              }}
+            >
+              {payload.maze.flatMap((row, r) =>
+                [...row].map((char, c) => (
+                  <div
+                    key={`${r}-${c}`}
+                    className={cn(
+                      'flex items-center justify-center border border-border/20 text-center',
+                      char === '#'
+                        ? 'bg-card'
+                        : 'bg-background/60',
+                    )}
+                  >
+                    {cell(r, c)}
+                  </div>
+                )),
+              )}
+            </div>
+          </div>
+
+          {/* SOLO PROGRAMS */}
+          {renderPrograms(1)}
+        </div>
+      ) : (
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(210px,0.85fr)_minmax(300px,1.35fr)_minmax(210px,0.85fr)] items-center gap-2 overflow-hidden">
+          {/* PLAYER 1 */}
+          {renderPrograms(1)}
+
+          {/* BIG VERSUS MAZE */}
+          <div className="flex min-h-0 h-full items-center justify-center overflow-hidden rounded-2xl border border-border bg-surface/40 p-2">
+            <div
+              className="grid aspect-square w-full max-h-full max-w-[min(52vh,560px)] overflow-hidden rounded-xl border border-border bg-background/50"
+              style={{
+                gridTemplateColumns: 'repeat(15, minmax(0, 1fr))',
+                gridTemplateRows: 'repeat(15, minmax(0, 1fr))',
+              }}
+            >
+              {payload.maze.flatMap((row, r) =>
+                [...row].map((char, c) => (
+                  <div
+                    key={`${r}-${c}`}
+                    className={cn(
+                      'flex items-center justify-center border border-border/20 text-center',
+                      char === '#'
+                        ? 'bg-card'
+                        : 'bg-background/60',
+                    )}
+                  >
+                    {cell(r, c)}
+                  </div>
+                )),
+              )}
+            </div>
+          </div>
+
+          {/* PLAYER 2 */}
+          {renderPrograms(2)}
+        </div>
+      )}
     </div>
   )
 }
+
 
 export function BooleanBlitzMicrogame({ definition, active, player, onResolve }: MicrogameProps<BooleanPayload>) {
   const { payload } = definition
@@ -2281,3 +2649,4 @@ export function ComplexityCrashMicrogame({ definition, active, player, onResolve
   const { selected, choose } = useLearningChoice(payload, active, player, onResolve)
   return <div className="flex flex-1 flex-col justify-center gap-7 p-8"><div className="text-center"><p className="font-display text-sm uppercase tracking-[0.2em] text-danger">COMPLEXITY CRASH</p><h3 className="font-display mt-2 text-3xl uppercase">How fast does this code grow?</h3></div><CodeBlock code={payload.code} /><div className="grid grid-cols-2 gap-4 mx-auto w-full max-w-4xl">{payload.options.map((o,i)=><button key={o} type="button" disabled={!active || selected!==null} onClick={()=>choose(i)} className={cn('rounded-2xl border-2 p-6 font-mono text-2xl transition-all hover:-translate-y-1', selected===i?'border-accent bg-accent/10':'border-border bg-surface/70')}>{o}</button>)}</div></div>
 }
+

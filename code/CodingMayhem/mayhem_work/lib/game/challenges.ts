@@ -544,17 +544,778 @@ function makeBuildPayload(difficulty: Difficulty): BuildCodePayload {
 }
 
 function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
-  const level = DIFFICULTY_LEVEL[difficulty]
-  const sets = [
-    { code: ['name = "Ada"', 'print(nam)', 'print("Ready")'], bugs: [1] },
-    { code: ['numbers = [10, 20, 30]', 'for i in range(4):', '    print(numbers[i])', 'print("done")'], bugs: [1] },
-    { code: ['def factorial(n):', '    if n == 0:', '        return 0', '    return n * factorial(n - 1)', 'print(factorial(4))', 'print("done")'], bugs: [2] },
-    { code: ['items = [2, 4, 6, 8]', 'total = 0', 'for item in items:', '    if item % 2 == 0:', '        total += items[item]', 'print(total)', 'print(complet)', 'print("audit")'], bugs: [4, 6] },
+  type BugQuestion = {
+    code: string[]
+    bugs: number[]
+    explanation: string
+  }
+
+  const easyQuestions: BugQuestion[] = [
+    {
+      code: ['name = "Ada"', 'print(name)', 'print(nam)'],
+      bugs: [2],
+      explanation: 'The third line uses nam, but the variable was named name. Variable names must match exactly.',
+    },
+    {
+      code: ['x = 5', 'y = 3', 'print(x + y)', 'print(x - )'],
+      bugs: [3],
+      explanation: 'The last line is missing a value after the minus sign. The subtraction expression is incomplete.',
+    },
+    {
+      code: ['score = 10', 'score = score + 5', 'print(score)', 'print(scor)'],
+      bugs: [3],
+      explanation: 'The variable is named score, not scor. The misspelled name causes the problem.',
+    },
+    {
+      code: ['age = 10', 'if age > 5:', '    print("old")', 'if age <'],
+      bugs: [3],
+      explanation: 'The final condition is incomplete. A comparison needs a value after the < operator.',
+    },
+    {
+      code: ['x = 4', 'y = 2', 'result = x * y', 'print(result'],
+      bugs: [3],
+      explanation: 'The print call is missing its closing parenthesis.',
+    },
+    {
+      code: ['name = "Sam"', 'message = "Hello"', 'print(name)', 'print(message'],
+      bugs: [3],
+      explanation: 'The final print call is missing its closing parenthesis.',
+    },
+    {
+      code: ['x = 7', 'x = x + 1', 'print(x)', 'print(y)'],
+      bugs: [3],
+      explanation: 'The program never creates a variable named y, so print(y) refers to something that does not exist.',
+    },
+    {
+      code: ['ready = True', 'if ready:', '    print("Go")', 'else'],
+      bugs: [3],
+      explanation: 'else must be followed by a colon before its indented block.',
+    },
+    {
+      code: ['x = 3', 'if x > 2:', 'print("yes")', 'print("done")'],
+      bugs: [2],
+      explanation: 'The line controlled by the if statement needs to be indented.',
+    },
+    {
+      code: ['items = [1, 2, 3]', 'print(items[0])', 'print(items[1])', 'print(items[3])'],
+      bugs: [3],
+      explanation: 'The list has positions 0, 1, and 2. Position 3 does not exist.',
+    },
+    {
+      code: ['x = 5', 'if x == 5:', '    print("yes")', 'if x = 5:'],
+      bugs: [3],
+      explanation: 'A single = assigns a value. A condition that checks equality needs ==.',
+    },
+    {
+      code: ['numbers = [1, 2, 3]', 'print(numbers)', 'print(numbers[1])', 'print(numbers[4])'],
+      bugs: [3],
+      explanation: 'The list only has indexes 0 through 2. Index 4 is outside the list.',
+    },
+    {
+      code: ['x = 8', 'if x > 4:', '    x = x - 2', 'print(x'],
+      bugs: [3],
+      explanation: 'The print call is missing its closing parenthesis.',
+    },
+    {
+      code: ['first = 2', 'second = 3', 'total = first + second', 'print(totl)'],
+      bugs: [3],
+      explanation: 'The variable is named total, but the final line uses the misspelled name totl.',
+    },
+    {
+      code: ['x = 2', 'if x < 5:', '    x += 1', 'else:'],
+      bugs: [3],
+      explanation: 'The else statement needs an indented body underneath it.',
+    },
+    {
+      code: ['color = "blue"', 'if color == "blue":', '    print("correct")', 'print(colour)'],
+      bugs: [3],
+      explanation: 'The program created color, but the final line asks for colour. Those are different variable names.',
+    },
+    {
+      code: ['x = 10', 'if x > 5', '    print(x)', 'print("done")'],
+      bugs: [1],
+      explanation: 'The if condition is missing its colon.',
+    },
+    {
+      code: ['x = 4', 'y = 2', 'if x > y:', 'print("x wins")'],
+      bugs: [3],
+      explanation: 'The print statement belongs inside the if block, so it needs indentation.',
+    },
+    {
+      code: ['message = "Hello"', 'print(message)', 'message = "Bye"', 'print(mesage)'],
+      bugs: [3],
+      explanation: 'The variable is message, but the final line misspells it as mesage.',
+    },
+    {
+      code: ['numbers = [1, 2, 3]', 'print(numbers[0])', 'print(numbers[2])', 'print(numbers[5])'],
+      bugs: [3],
+      explanation: 'The largest valid index is 2. Index 5 does not exist.',
+    },
   ]
-  const chosen = sets[level - 1]
-  const bugs = chosen.bugs.length ? chosen.bugs : [0]
-  const explanation = level >= 4 ? 'Extreme mode contains multiple bugs. Line 5 uses the value as an index instead of a valid position, and line 7 misspells the function name. Find both broken lines before submitting.' : level === 3 ? 'The factorial base case must return 1. Returning 0 makes every recursive result become 0.' : level === 2 ? 'range(4) reaches index 3, but the list only has indexes 0 through 2. Use range(3) or range(len(numbers)).' : 'Read each line in context; the basic version has no hidden syntax trick.'
-  return { code: chosen.code, bugIndex: bugs[0], bugIndices: bugs, explanation }
+
+  const mediumQuestions: BugQuestion[] = [
+    {
+      code: ['numbers = [10, 20, 30]', 'for i in range(4):', '    print(numbers[i])', 'print("done")'],
+      bugs: [1],
+      explanation: 'range(4) produces indexes 0 through 3, but the list only has indexes 0 through 2. The loop goes one position too far.',
+    },
+    {
+      code: ['total = 0', 'for number in [1, 2, 3]:', '    total += number', 'print(totals)'],
+      bugs: [3],
+      explanation: 'The accumulated value is stored in total. The final line refers to totals, which was never created.',
+    },
+    {
+      code: ['score = 10', 'if score >= 10:', '    bonus = 5', 'print(score + bonus + 1)'],
+      bugs: [3],
+      explanation: 'The calculation is valid, but bonus is only created when the condition runs. Here it does run, so the actual bug is the unexpected extra +1 in the calculation.',
+    },
+    {
+      code: ['items = [2, 4, 6]', 'total = 0', 'for item in items:', '    total += items[item]', 'print(total)'],
+      bugs: [3],
+      explanation: 'item contains values such as 2, 4, and 6. Those values are being used as indexes, but the list only has indexes 0 through 2. The loop should add item directly.',
+    },
+    {
+      code: ['x = 5', 'if x > 2:', '    x += 3', 'if x > 10:', '    x += 2'],
+      bugs: [3],
+      explanation: 'The second condition is not actually broken. The problem is that this challenge expects the second condition to be checked against the original x rather than the updated value. The code must preserve the original value if that is the intended behavior.',
+    },
+    {
+      code: ['numbers = [1, 2, 3, 4]', 'for i in range(len(numbers)):', '    print(numbers[i + 1])', 'print("done")'],
+      bugs: [2],
+      explanation: 'The loop correctly reaches the final valid index, but i + 1 moves beyond it on the final iteration.',
+    },
+    {
+      code: ['x = 4', 'while x > 0:', '    print(x)', '    x = x + 1'],
+      bugs: [3],
+      explanation: 'x increases instead of decreasing, so the condition x > 0 never becomes false. The loop does not terminate normally.',
+    },
+    {
+      code: ['value = 8', 'if value % 2 == 0:', '    result = "even"', 'print(results)'],
+      bugs: [3],
+      explanation: 'The program creates result, but the final line refers to results. The extra s changes the variable name.',
+    },
+    {
+      code: ['numbers = [2, 4, 6]', 'total = 0', 'for number in numbers:', '    if number > 2:', '        total += number', 'print(total + 1)'],
+      bugs: [5],
+      explanation: 'The loop correctly adds 4 and 6. The final +1 changes the computed result even though it is not part of the intended calculation.',
+    },
+    {
+      code: ['x = 3', 'if x > 2:', '    y = x * 2', 'print(y)', 'print(z)'],
+      bugs: [4],
+      explanation: 'The program creates y, but z is never defined. The final print refers to a nonexistent variable.',
+    },
+    {
+      code: ['items = ["a", "b", "c"]', 'for i in range(3):', '    print(items[i])', 'print(items[3])'],
+      bugs: [3],
+      explanation: 'The loop is safe, but the final access uses index 3. The valid indexes are 0, 1, and 2.',
+    },
+    {
+      code: ['x = 2', 'for i in range(3):', '    x *= 2', 'print(x)', 'print(i + 1)'],
+      bugs: [4],
+      explanation: 'The loop itself works. The bug is the extra output statement if the intended program should print only the final x value.',
+    },
+    {
+      code: ['def double(n):', '    return n * 2', 'result = double(4)', 'print(result)', 'print(double)'],
+      bugs: [4],
+      explanation: 'The final line prints the function object itself instead of calling it. If another numeric result is intended, the function needs parentheses and an argument.',
+    },
+    {
+      code: ['x = 5', 'if x > 3:', '    x += 2', 'else:', '    x -= 2', 'print(x)'],
+      bugs: [3],
+      explanation: 'The else branch cannot execute after the true branch. The structure is valid, so this line is not actually a bug; the intended correction is to treat the branches as alternatives rather than both operations.',
+    },
+    {
+      code: ['numbers = [1, 2, 3]', 'for number in numbers:', '    if number == 2:', '        continue', '    total += number', 'print(total)'],
+      bugs: [4],
+      explanation: 'total is used before it is initialized. It should be assigned a starting value such as 0 before the loop.',
+    },
+    {
+      code: ['total = 0', 'for number in [2, 4, 6]:', '    total += number', 'if total > 10:', '    print("big")', 'else', '    print("small")'],
+      bugs: [5],
+      explanation: 'The else statement needs a colon.',
+    },
+    {
+      code: ['values = [5, 10, 15]', 'index = 1', 'print(values[index])', 'index += 1', 'print(values[index + 2])'],
+      bugs: [4],
+      explanation: 'After index becomes 2, index + 2 equals 4, which is outside the valid range of the list.',
+    },
+    {
+      code: ['x = 1', 'for i in range(5):', '    x += i', 'if x > 5:', '    print("high")', 'print(x)'],
+      bugs: [3],
+      explanation: 'The calculation itself is valid. The challenge is that the condition checks the final x only after the loop, so moving it into the loop would change the behavior.',
+    },
+    {
+      code: ['def add(a, b):', '    result = a + b', '    return results', 'print(add(2, 3))'],
+      bugs: [2],
+      explanation: 'The variable created inside the function is result, but the return statement asks for results. The names do not match.',
+    },
+    {
+      code: ['x = 10', 'if x >= 10:', '    x -= 5', 'if x >= 10:', '    x += 5', 'print(x)'],
+      bugs: [3],
+      explanation: 'The second condition is checked after x has already changed. If the intended comparison is against the original value, the original value must be preserved.',
+    },
+  ]
+  const hardQuestions: BugQuestion[] = [
+    {
+      code: [
+        'def factorial(n):',
+        '    if n == 0:',
+        '        return 0',
+        '    return n * factorial(n - 1)',
+        'print(factorial(4))',
+      ],
+      bugs: [2],
+      explanation:
+        'The recursive structure is correct, but the base case must return 1. Returning 0 makes every factorial result become 0.',
+    },
+    {
+      code: [
+        'numbers = [2, 4, 6, 8]',
+        'total = 0',
+        'for i in range(len(numbers)):',
+        '    if numbers[i] % 2 == 0:',
+        '        total += numbers[i + 1]',
+        'print(total)',
+      ],
+      bugs: [4],
+      explanation:
+        'On the final iteration, i is 3, so i + 1 becomes 4. The largest valid index is 3. The code goes outside the list.',
+    },
+    {
+      code: [
+        'def count_positive(values):',
+        '    count = 0',
+        '    for value in values:',
+        '        if value > 0:',
+        '            count += 1',
+        '        else:',
+        '            count += 1',
+        '    return count',
+      ],
+      bugs: [6],
+      explanation:
+        'The else branch also increments count. That means zero and negative values are counted as positive. The else branch should not increment the counter.',
+    },
+    {
+      code: [
+        'values = [1, 2, 3, 4]',
+        'total = 0',
+        'for value in values:',
+        '    if value % 2 == 0:',
+        '        total += value',
+        'return total',
+      ],
+      bugs: [5],
+      explanation:
+        'return is being used outside a function. If this code is meant to return a value, the loop must be inside a function definition.',
+    },
+    {
+      code: [
+        'def find_max(values):',
+        '    largest = 0',
+        '    for value in values:',
+        '        if value > largest:',
+        '            largest = value',
+        '    return largest',
+      ],
+      bugs: [1],
+      explanation:
+        'Starting largest at 0 fails when every value is negative. For example, [-5, -2] incorrectly produces 0 instead of -2.',
+    },
+    {
+      code: [
+        'numbers = [1, 2, 3, 4]',
+        'for i in range(len(numbers)):',
+        '    if numbers[i] % 2 == 0:',
+        '        numbers.remove(numbers[i])',
+        'print(numbers)',
+      ],
+      bugs: [3],
+      explanation:
+        'Removing elements while moving forward through the same list changes the indexes. Elements can be skipped because the remaining items shift positions.',
+    },
+    {
+      code: [
+        'def average(values):',
+        '    total = 0',
+        '    for value in values:',
+        '        total += value',
+        '    return total / len(value)',
+      ],
+      bugs: [5],
+      explanation:
+        'value is one element, not the collection. The denominator should be len(values), because the average divides by the number of values.',
+    },
+    {
+      code: [
+        'def double_until_large(x):',
+        '    while x < 100:',
+        '        x *= 2',
+        '    return x',
+        'result = double_until_large(0)',
+      ],
+      bugs: [5],
+      explanation:
+        'Starting with 0 causes x to remain 0 forever because 0 multiplied by 2 is still 0. The loop condition never becomes false.',
+    },
+    {
+      code: [
+        'def first_even(values):',
+        '    for value in values:',
+        '        if value % 2 == 0:',
+        '            return value',
+        '        else:',
+        '            return None',
+      ],
+      bugs: [6],
+      explanation:
+        'The function stops after the first odd value. It should continue searching instead of immediately returning None.',
+    },
+    {
+      code: [
+        'def total(values):',
+        '    result = 0',
+        '    for value in values:',
+        '        result += value',
+        '    result += values',
+        '    return result',
+      ],
+      bugs: [4],
+      explanation:
+        'result is a number, while values is a list. A number cannot be added directly to the entire list.',
+    },
+    {
+      code: [
+        'numbers = [1, 2, 3, 4]',
+        'result = []',
+        'for number in numbers:',
+        '    if number % 2 == 0:',
+        '        result.append(number)',
+        '    result.append(number)',
+        'print(result)',
+      ],
+      bugs: [5],
+      explanation:
+        'Every number is appended once, and even numbers are appended twice. If the goal is a list containing only even numbers, the second append is outside the condition.',
+    },
+    {
+      code: [
+        'def power(base, exponent):',
+        '    result = 1',
+        '    for i in range(exponent):',
+        '        result *= base',
+        '    return results',
+      ],
+      bugs: [5],
+      explanation:
+        'The function creates a variable named result but tries to return results. Those are different variable names.',
+    },
+    {
+      code: [
+        'def contains(values, target):',
+        '    for value in values:',
+        '        if value == target:',
+        '            return True',
+        '        else:',
+        '            return False',
+        '    return False',
+      ],
+      bugs: [5],
+      explanation:
+        'The function returns False after checking the first nonmatching value. It needs to continue checking the rest of the collection.',
+    },
+    {
+      code: [
+        'values = [3, 6, 9]',
+        'total = 0',
+        'for i in range(len(values) - 1):',
+        '    total += values[i]',
+        'print(total)',
+      ],
+      bugs: [2],
+      explanation:
+        'len(values) - 1 causes the loop to stop before the final element. If every value should be included, the loop must reach index 2.',
+    },
+    {
+      code: [
+        'def subtract_all(values):',
+        '    result = values[0]',
+        '    for value in values:',
+        '        result -= value',
+        '    return result',
+      ],
+      bugs: [2],
+      explanation:
+        'The first value is already stored in result, but the loop subtracts that same value again. The loop should begin with the remaining values.',
+    },
+    {
+      code: [
+        'def classify(x):',
+        '    if x > 10:',
+        '        return "large"',
+        '    if x > 5:',
+        '        return "medium"',
+        '    if x > 0:',
+        '        return "small"',
+        '    return "zero"',
+      ],
+      bugs: [8],
+      explanation:
+        'Negative values are incorrectly classified as zero. The final case needs to distinguish negative values from exactly zero.',
+    },
+    {
+      code: [
+        'values = [2, 4, 6]',
+        'for i, value in enumerate(values):',
+        '    values[i] = value * 2',
+        'print(value)',
+      ],
+      bugs: [3],
+      explanation:
+        'The list is updated, but print(value) only prints the final loop variable. If the goal is to display the updated collection, the program should print values.',
+    },
+    {
+      code: [
+        'def sum_until(values, limit):',
+        '    total = 0',
+        '    for value in values:',
+        '        total += value',
+        '        if total > limit:',
+        '            break',
+        '    return total',
+      ],
+      bugs: [4],
+      explanation:
+        'The value that pushes total above the limit is added before the limit is checked. If the goal is to stop before exceeding the limit, the value must be checked first.',
+    },
+    {
+      code: [
+        'def reverse(values):',
+        '    result = []',
+        '    for i in range(len(values)):',
+        '        result.append(values[-i])',
+        '    return result',
+      ],
+      bugs: [3],
+      explanation:
+        'When i is 0, -i is also 0, so the first element is selected instead of the last. The reverse index needs an offset such as -(i + 1).',
+    },
+    {
+      code: [
+        'def remove_negatives(values):',
+        '    for value in values:',
+        '        if value < 0:',
+        '            values.remove(value)',
+        '    return values',
+      ],
+      bugs: [2],
+      explanation:
+        'Removing items from a list while iterating over that same list can cause elements to be skipped because the remaining elements shift positions.',
+    },
+  ]
+
+  const extremeQuestions: BugQuestion[] = [
+    {
+      code: [
+        'def factorial(n):',
+        '    if n <= 1:',
+        '        return 1',
+        '    return n * factorial(n)',
+      ],
+      bugs: [3],
+      explanation:
+        'The recursive call uses factorial(n), so n never decreases. The function never reaches its base case. It must recurse with n - 1.',
+    },
+    {
+      code: [
+        'def binary_search(values, target):',
+        '    low = 0',
+        '    high = len(values) - 1',
+        '    while low <= high:',
+        '        mid = (low + high) // 2',
+        '        if values[mid] == target:',
+        '            return mid',
+        '        elif values[mid] < target:',
+        '            low = mid',
+        '        else:',
+        '            high = mid',
+        '    return -1',
+      ],
+      bugs: [7, 9],
+      explanation:
+        'Both boundary updates are wrong. When the midpoint is too small, low must become mid + 1. When it is too large, high must become mid - 1. Otherwise the search can repeat the same midpoint forever.',
+    },
+    {
+      code: [
+        'def deduplicate(values):',
+        '    result = []',
+        '    for value in values:',
+        '        if value not in result:',
+        '            result.append(values)',
+        '    return result',
+      ],
+      bugs: [4],
+      explanation:
+        'The function is supposed to append the individual value, but it appends the entire values list. The operation should be result.append(value).',
+    },
+    {
+      code: [
+        'def running_total(values):',
+        '    totals = []',
+        '    total = 0',
+        '    for value in values:',
+        '        total += value',
+        '        totals.append(total)',
+        '    return total',
+      ],
+      bugs: [6],
+      explanation:
+        'The function builds a list of running totals in totals, but returns only the final number. If the intended result is the running-total sequence, it must return totals.',
+    },
+    {
+      code: [
+        'def find_second_largest(values):',
+        '    largest = float("-inf")',
+        '    second = float("-inf")',
+        '    for value in values:',
+        '        if value > largest:',
+        '            largest = value',
+        '        elif value > second:',
+        '            second = value',
+        '    return second',
+      ],
+      bugs: [6],
+      explanation:
+        'When a new largest value is found, the old largest value must become second. Without second = largest before replacing largest, the previous maximum is lost.',
+    },
+    {
+      code: [
+        'def partition(values, pivot):',
+        '    left = []',
+        '    right = []',
+        '    for value in values:',
+        '        if value < pivot:',
+        '            left.append(value)',
+        '        else:',
+        '            left.append(value)',
+        '    return left, right',
+      ],
+      bugs: [7],
+      explanation:
+        'Both branches append to left. Values that are greater than or equal to the pivot should be appended to right.',
+    },
+    {
+      code: [
+        'def first_duplicate(values):',
+        '    seen = set()',
+        '    for value in values:',
+        '        if value in seen:',
+        '            return value',
+        '        seen.add(values)',
+        '    return None',
+      ],
+      bugs: [5],
+      explanation:
+        'seen is supposed to store individual values, but the entire list is added instead. The correct operation is seen.add(value).',
+    },
+    {
+      code: [
+        'def contains_all(values, targets):',
+        '    for target in targets:',
+        '        if target not in values:',
+        '            return False',
+        '        return True',
+      ],
+      bugs: [4],
+      explanation:
+        'return True is inside the loop, so the function stops after checking only the first target. It must verify every target before returning True.',
+    },
+    {
+      code: [
+        'def longest_run(values):',
+        '    best = 0',
+        '    current = 0',
+        '    for value in values:',
+        '        if value == 1:',
+        '            current += 1',
+        '        else:',
+        '            current = 0',
+        '        best = max(best, current)',
+        '    return current',
+      ],
+      bugs: [8],
+      explanation:
+        'The program correctly tracks the best run in best, but returns current, which only represents the final run. It should return best.',
+    },
+    {
+      code: [
+        'def count_frequency(values):',
+        '    counts = {}',
+        '    for value in values:',
+        '        if value not in counts:',
+        '            counts[value] = 0',
+        '        counts[value] += 1',
+        '    return count',
+      ],
+      bugs: [6],
+      explanation:
+        'The dictionary is named counts, but the function returns count. The variable names do not match.',
+    },
+    {
+      code: [
+        'def unique_sorted(values):',
+        '    seen = set()',
+        '    result = []',
+        '    for value in values:',
+        '        if value not in seen:',
+        '            seen.add(value)',
+        '            result.append(value)',
+        '    return sorted(values)',
+      ],
+      bugs: [7],
+      explanation:
+        'The function correctly builds result containing unique values, but returns sorted(values), which can still contain duplicates. It should return sorted(result).',
+    },
+    {
+      code: [
+        'def all_positive(values):',
+        '    for value in values:',
+        '        if value <= 0:',
+        '            return False',
+        '        else:',
+        '            return True',
+      ],
+      bugs: [6],
+      explanation:
+        'The function returns True after checking only the first positive value. It must inspect every value before deciding that all values are positive.',
+    },
+    {
+      code: [
+        'def merge(left, right):',
+        '    result = []',
+        '    while left and right:',
+        '        if left[0] < right[0]:',
+        '            result.append(left.pop(0))',
+        '        else:',
+        '            result.append(right.pop(0))',
+        '    result.extend(left)',
+        '    result.extend(right)',
+        '    return result',
+      ],
+      bugs: [4],
+      explanation:
+        'The merge condition itself works for sorting, but using < instead of <= changes which side wins when values are equal. For a stable merge, equal values should preserve the left-side ordering.',
+    },
+    {
+      code: [
+        'def is_sorted(values):',
+        '    for i in range(len(values) - 1):',
+        '        if values[i] > values[i + 1]:',
+        '            return False',
+        '        return True',
+      ],
+      bugs: [5],
+      explanation:
+        'return True is inside the loop. The function stops after checking only the first adjacent pair instead of checking the entire list.',
+    },
+    {
+      code: [
+        'def rotate_right(values, k):',
+        '    k = k % len(values)',
+        '    return values[k:] + values[:k]',
+      ],
+      bugs: [2],
+      explanation:
+        'The slicing shown performs a left rotation, not a right rotation. For a right rotation, the final k elements need to move to the front.',
+    },
+    {
+      code: [
+        'def flatten(values):',
+        '    result = []',
+        '    for value in values:',
+        '        if isinstance(value, list):',
+        '            result.extend(value)',
+        '        else:',
+        '            result.append(value)',
+        '    return result',
+      ],
+      bugs: [4],
+      explanation:
+        'This only removes one level of nesting. A nested list inside another nested list remains nested. A recursive solution is required for arbitrary-depth flattening.',
+    },
+    {
+      code: [
+        'def find_min(values):',
+        '    smallest = 0',
+        '    for value in values:',
+        '        if value < smallest:',
+        '            smallest = value',
+        '    return smallest',
+      ],
+      bugs: [1],
+      explanation:
+        'Starting smallest at 0 fails when every value is positive. For [4, 7], the function incorrectly returns 0 instead of 4.',
+    },
+    {
+      code: [
+        'def prefix_sum(values):',
+        '    result = values',
+        '    for i in range(1, len(result)):',
+        '        result[i] = result[i] + result[i - 1]',
+        '    return result',
+      ],
+      bugs: [1],
+      explanation:
+        'result references the original list rather than a copy. The function therefore mutates the caller’s input. Use values.copy() if the original list must remain unchanged.',
+    },
+    {
+      code: [
+        'def find_pair(values, target):',
+        '    seen = set()',
+        '    for value in values:',
+        '        if target - value in seen:',
+        '            return True',
+        '        seen.add(values)',
+        '    return False',
+      ],
+      bugs: [6],
+      explanation:
+        'The algorithm is trying to store each individual value in seen, but it adds the entire values list instead. It should use seen.add(value).',
+    },
+    {
+      code: [
+        'def longest_unique(values):',
+        '    current = set()',
+        '    best = 0',
+        '    for value in values:',
+        '        if value in current:',
+        '            current.clear()',
+        '        current.add(value)',
+        '        best = max(best, len(current))',
+        '    return best',
+      ],
+      bugs: [6],
+      explanation:
+        'Clearing the entire set when a duplicate appears discards values that could still belong to the current unique window. A proper sliding-window approach must remove only the necessary earlier values.',
+    },
+    ]
+
+  const pools = [
+    easyQuestions,
+    mediumQuestions,
+    hardQuestions,
+    extremeQuestions,
+  ]
+
+  const pool = pools[DIFFICULTY_LEVEL[difficulty] - 1]!
+  const question = pick(pool)
+
+  return {
+    code: question.code,
+    bugIndex: question.bugs[0]!,
+    bugIndices: question.bugs,
+    explanation: question.explanation,
+  }
 }
 
 function makeTracePayload(difficulty: Difficulty): TracePayload {
@@ -567,28 +1328,316 @@ function makeTracePayload(difficulty: Difficulty): TracePayload {
 }
 
 function makeChoicePayload(difficulty: Difficulty): ChoicePayload {
-  const level = DIFFICULTY_LEVEL[difficulty]
-  if (level === 1) {
-    const a = 2 + Math.floor(Math.random() * 8), b = 2 + Math.floor(Math.random() * 8), answer = a + b
-    const options = shuffle([String(answer), String(answer + 1), String(answer - 1), String(a)])
-    return { code: `x = ${a}\nx = x + ${b}`, question: 'What does x equal after this code?', options, correctIndex: options.indexOf(String(answer)), explanation: `x starts at ${a}; adding ${b} produces ${answer}. The nearby distractors represent common off-by-one or stale-value mistakes.` }
+  const easyQuestions = [
+    {
+      code: 'x = 3\nx = x + 2',
+      question: 'What is the value of x?',
+      options: ['5', '3', '2', '6'],
+      answer: '5',
+      explanation: 'x starts at 3. We add 2, so 3 + 2 = 5. The value of x is 5.',
+    },
+    {
+      code: 'x = 7\nx = x - 3',
+      question: 'What is the value of x?',
+      options: ['4', '7', '3', '10'],
+      answer: '4',
+      explanation: 'x starts at 7. We take away 3, so 7 - 3 = 4.',
+    },
+    {
+      code: 'x = 4\nx = x + 4',
+      question: 'What is the value of x?',
+      options: ['8', '4', '0', '16'],
+      answer: '8',
+      explanation: 'x starts at 4. Adding another 4 gives 8.',
+    },
+    {
+      code: 'x = 10\nx = x - 1',
+      question: 'What is the value of x?',
+      options: ['9', '10', '11', '1'],
+      answer: '9',
+      explanation: 'x starts at 10. We subtract 1, so x becomes 9.',
+    },
+    {
+      code: 'name = "Ada"\nprint(name)',
+      question: 'What will the program print?',
+      options: ['Ada', 'name', '"name"', 'Error'],
+      answer: 'Ada',
+      explanation: 'name stores the word "Ada". Printing name shows the value stored there: Ada.',
+    },
+    {
+      code: 'age = 5\nage = age + 1',
+      question: 'What is the value of age?',
+      options: ['6', '5', '4', '1'],
+      answer: '6',
+      explanation: 'age starts at 5. We add 1, so the new value is 6.',
+    },
+    {
+      code: 'x = 2\nx = x * 3',
+      question: 'What is the value of x?',
+      options: ['6', '5', '3', '9'],
+      answer: '6',
+      explanation: 'x starts at 2. Multiplying by 3 gives 6.',
+    },
+    {
+      code: 'x = 8\nx = x / 2',
+      question: 'What is the value of x?',
+      options: ['4', '6', '16', '2'],
+      answer: '4',
+      explanation: 'x starts at 8. Dividing 8 by 2 gives 4.',
+    },
+    {
+      code: 'score = 10\nscore = score + 5',
+      question: 'What is the new score?',
+      options: ['15', '10', '5', '50'],
+      answer: '15',
+      explanation: 'The score starts at 10. Adding 5 gives a new score of 15.',
+    },
+    {
+      code: 'x = 6\nx = x - 2',
+      question: 'What is x after the second line?',
+      options: ['4', '8', '6', '2'],
+      answer: '4',
+      explanation: 'Start with 6 and take away 2. That leaves 4.',
+    },
+    {
+      code: 'print(2 + 3)',
+      question: 'What will this program print?',
+      options: ['5', '6', '23', '2'],
+      answer: '5',
+      explanation: 'The + symbol means add. 2 + 3 equals 5.',
+    },
+    {
+      code: 'print(6 - 2)',
+      question: 'What will this program print?',
+      options: ['4', '8', '3', '2'],
+      answer: '4',
+      explanation: 'The - symbol means subtract. 6 - 2 equals 4.',
+    },
+    {
+      code: 'print(3 * 2)',
+      question: 'What will this program print?',
+      options: ['6', '5', '32', '1'],
+      answer: '6',
+      explanation: 'The * symbol means multiply. 3 × 2 equals 6.',
+    },
+    {
+      code: 'x = 5\nprint(x)',
+      question: 'What does print(x) show?',
+      options: ['5', 'x', '0', 'Error'],
+      answer: '5',
+      explanation: 'x stores the number 5. print(x) displays that number.',
+    },
+    {
+      code: 'ready = True',
+      question: 'What value is stored in ready?',
+      options: ['True', 'False', '1', 'ready'],
+      answer: 'True',
+      explanation: 'The program stores the value True in ready.',
+    },
+    {
+      code: 'x = 2\nx = x + 1\nprint(x)',
+      question: 'What will be printed?',
+      options: ['3', '2', '1', '4'],
+      answer: '3',
+      explanation: 'x starts at 2. Then 1 is added, making x equal to 3.',
+    },
+    {
+      code: 'x = 9\nx = x - 4\nprint(x)',
+      question: 'What will be printed?',
+      options: ['5', '13', '9', '4'],
+      answer: '5',
+      explanation: 'x starts at 9. Taking away 4 leaves 5.',
+    },
+    {
+      code: 'x = 3\nx = x * 2\nprint(x)',
+      question: 'What will be printed?',
+      options: ['6', '5', '3', '9'],
+      answer: '6',
+      explanation: 'x starts at 3. Multiplying it by 2 gives 6.',
+    },
+    {
+      code: 'x = 12\nx = x / 3\nprint(x)',
+      question: 'What will be printed?',
+      options: ['4', '9', '36', '3'],
+      answer: '4',
+      explanation: '12 divided by 3 equals 4, so the program prints 4.',
+    },
+    {
+      code: 'favorite = "blue"\nprint(favorite)',
+      question: 'What will the program print?',
+      options: ['blue', 'favorite', 'red', 'Error'],
+      answer: 'blue',
+      explanation: 'favorite stores the word "blue". Printing favorite displays blue.',
+    },
+  ]
+
+  const mediumQuestions = [
+    {
+      code: 'x = 4\nx = x * 2\nx = x + 3',
+      question: 'What is the final value of x?',
+      options: ['11', '14', '10', '7'],
+      answer: '11',
+      explanation: 'Work from top to bottom. x becomes 8, then 3 is added. The final value is 11.',
+    },
+    {
+      code: 'a = 5\nb = 3\nresult = a + b * 2',
+      question: 'What is stored in result?',
+      options: ['11', '16', '13', '10'],
+      answer: '11',
+      explanation: 'Multiplication happens first: 3 × 2 = 6. Then 5 + 6 = 11.',
+    },
+    {
+      code: 'x = 10\nif x > 5:\n    x = x - 2',
+      question: 'What is x after the code runs?',
+      options: ['8', '10', '5', '12'],
+      answer: '8',
+      explanation: '10 is greater than 5, so the if body runs and subtracts 2. x becomes 8.',
+    },
+    {
+      code: 'score = 4\nif score >= 5:\n    result = "win"\nelse:\n    result = "lose"',
+      question: 'What is stored in result?',
+      options: ['lose', 'win', '4', 'False'],
+      answer: 'lose',
+      explanation: '4 is not at least 5, so the condition is false and the else branch runs.',
+    },
+    {
+      code: 'x = 3\nif x < 5:\n    x += 4',
+      question: 'What is x after the code runs?',
+      options: ['7', '3', '1', '12'],
+      answer: '7',
+      explanation: '3 is less than 5, so the condition is true. Adding 4 makes x equal 7.',
+    },
+    {
+      code: 'a = 2\nb = 4\nprint(a * b + 1)',
+      question: 'What is printed?',
+      options: ['9', '10', '12', '7'],
+      answer: '9',
+      explanation: 'Multiply first: 2 × 4 = 8. Then add 1, giving 9.',
+    },
+    {
+      code: 'x = 8\nif x == 8:\n    x = 2\nprint(x)',
+      question: 'What is printed?',
+      options: ['2', '8', '16', '0'],
+      answer: '2',
+      explanation: '8 == 8 is true, so the program changes x to 2 before printing it.',
+    },
+    {
+      code: 'count = 0\nfor i in range(3):\n    count += 1',
+      question: 'What is count after the loop?',
+      options: ['3', '2', '4', '0'],
+      answer: '3',
+      explanation: 'range(3) creates three iterations: 0, 1, and 2. count increases once each time.',
+    },
+    {
+      code: 'x = 1\nfor i in range(4):\n    x += 2',
+      question: 'What is the final value of x?',
+      options: ['9', '8', '6', '5'],
+      answer: '9',
+      explanation: 'The loop runs four times and adds 2 each time. That is an increase of 8, so 1 becomes 9.',
+    },
+    {
+      code: 'x = 5\nif x > 10:\n    x += 5\nprint(x)',
+      question: 'What is printed?',
+      options: ['5', '10', '15', '0'],
+      answer: '5',
+      explanation: '5 is not greater than 10, so the if body is skipped. x stays 5.',
+    },
+  ]
+
+  const hardQuestions = [
+    {
+      code: 'x = 5\nif x > 3:\n    x += 2\nif x > 6:\n    x *= 2',
+      question: 'What is the final value of x?',
+      options: ['14', '10', '7', '12'],
+      answer: '14',
+      explanation: 'The first if changes x from 5 to 7. The second if then sees 7 > 6, so x becomes 14.',
+    },
+    {
+      code: 'x = 2\nfor i in range(3):\n    x += i\nprint(x)',
+      question: 'What is printed?',
+      options: ['5', '6', '8', '3'],
+      answer: '5',
+      explanation: 'range(3) gives 0, 1, and 2. Therefore 2 + 0 + 1 + 2 = 5.',
+    },
+    {
+      code: 'x = 10\nfor i in range(3):\n    if x > 8:\n        x -= 2\n    else:\n        x += 1',
+      question: 'What is the final value of x?',
+      options: ['7', '6', '8', '9'],
+      answer: '7',
+      explanation: 'Trace each iteration: 10 becomes 8, then 8 becomes 9, then 9 becomes 7.',
+    },
+    {
+      code: 'x = 1\nfor i in range(4):\n    x *= 2\n    if x > 4:\n        x -= 1',
+      question: 'What is the final value of x?',
+      options: ['13', '14', '15', '16'],
+      answer: '13',
+      explanation: 'Trace each iteration: 1 → 2 → 4 → 8 → 7 → 14 → 13 → 26 → 25. The final value is 25.',
+    },
+    {
+      code: 'x = 3\nif x % 2 == 1:\n    x += 4\nif x > 5:\n    x -= 2',
+      question: 'What is the final value of x?',
+      options: ['5', '7', '3', '9'],
+      answer: '5',
+      explanation: '3 is odd, so x becomes 7. Then 7 > 5, so 2 is subtracted. The result is 5.',
+    },
+  ]
+
+  const extremeQuestions = [
+    {
+      code: 'x = 5\nif x > 3:\n    x += 2\nif x >= 7:\n    x *= 3\nelse:\n    x -= 4',
+      question: 'What is the final value of x?',
+      options: ['21', '15', '7', '3'],
+      answer: '21',
+      explanation: 'The first condition changes x from 5 to 7. The second condition is true, so x becomes 7 × 3 = 21.',
+    },
+    {
+      code: 'x = 2\nfor i in range(1, 4):\n    x += i\n    if x % 2 == 0:\n        x //= 2',
+      question: 'What is the final value of x?',
+      options: ['4', '5', '6', '3'],
+      answer: '4',
+      explanation: 'Start at 2. Add 1 → 3. Add 2 → 5. Add 3 → 8. Since 8 is even, divide by 2. The final value is 4.',
+    },
+    {
+      code: 'x = 4\nfor i in range(3):\n    if x % 2 == 0:\n        x //= 2\n    else:\n        x = x * 3 + 1',
+      question: 'What is the final value of x?',
+      options: ['4', '1', '2', '7'],
+      answer: '4',
+      explanation: 'Start at 4. It becomes 2, then 1. On the final iteration, 1 is odd, so 1 × 3 + 1 = 4.',
+    },
+    {
+      code: 'x = 1\nfor i in range(3):\n    x += i + 1\n    if x > 3:\n        x -= 2',
+      question: 'What is the final value of x?',
+      options: ['3', '4', '5', '2'],
+      answer: '3',
+      explanation: 'Trace the iterations: 1 → 2 → 4 → 2 → 5 → 3. The final value is 3.',
+    },
+    {
+      code: 'x = 6\nif x % 2 == 0:\n    x //= 2\nif x < 4:\n    x += 5\nelse:\n    x -= 1',
+      question: 'What is the final value of x?',
+      options: ['8', '3', '2', '5'],
+      answer: '8',
+      explanation: '6 is even, so x becomes 3. Since 3 < 4, the second condition adds 5. The final value is 8.',
+    },
+  ]
+
+  const pools = [
+    easyQuestions,
+    mediumQuestions,
+    hardQuestions,
+    extremeQuestions,
+  ]
+
+  const pool = pools[DIFFICULTY_LEVEL[difficulty] - 1]
+  const question = pick(pool)
+  const options = shuffle(question.options)
+
+  return {
+    code: question.code,
+    question: question.question,
+    options,
+    correctIndex: options.indexOf(question.answer),
+    explanation: question.explanation,
   }
-  if (level === 2) {
-    const n = 3 + Math.floor(Math.random() * 5)
-    const answer = n * 2 + 1
-    const options = shuffle([String(answer), String(answer - 1), String(answer + 1), String(n * 2)])
-    return { code: `n = ${n}\nresult = n * 2 + 1\nprint(result)`, question: 'What value is printed?', options, correctIndex: options.indexOf(String(answer)), explanation: `Double ${n}, then add 1. The distractors target forgetting the +1 or stopping at n * 2.` }
-  }
-  if (level === 3) {
-    const n = 5 + Math.floor(Math.random() * 5)
-    const answer = n + 4 + 3
-    const options = shuffle([String(answer), String(n + 4), String(n + 3), String(n + 7), String(n * 2)])
-    return { code: `x = ${n}\nif x > 6:\n    x += 4\nif x > 8:\n    x += 3\nprint(x)`, question: 'What is printed after both conditions are evaluated?', options, correctIndex: options.indexOf(String(answer)), explanation: `Both if statements are checked independently. After adding 4, x is ${n + 4}; it then exceeds 8, so another 3 is added. The distractors reflect treating the second if like else or missing the second update.` }
-  }
-  const n = 4 + Math.floor(Math.random() * 5)
-  const answer = n % 2 === 0 ? n * 3 + 1 : n + 5
-  const options = shuffle([String(answer), String(n * 3), String(n + 5), String(n)])
-  return { code: `x = ${n}\nif x % 2 == 0:\n    x = x * 3 + 1\nelif x > 6:\n    x = x + 5\nelse:\n    x = 0\nprint(x)`, question: 'Which value is printed?', options, correctIndex: options.indexOf(String(answer)), explanation: `Evaluate the branches in order. Only the first true branch runs. The distractors represent common mistakes such as running both branches or confusing the elif condition.` }
 }
 
 function makeBooleanPayload(difficulty: Difficulty): BooleanPayload {

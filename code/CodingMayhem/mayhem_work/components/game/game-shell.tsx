@@ -169,8 +169,8 @@ function ShellFrame() {
     <>
       <ArcadeBackground intensity={state.screen === 'session' ? 'calm' : 'full'} />
       <div key={state.screen} className="relative min-h-screen overflow-x-hidden animate-screen-in">
-        <ActiveScreen />
-      </div>
+  <ActiveScreen />
+</div>
       <ActiveOverlay />
     </>
   )
