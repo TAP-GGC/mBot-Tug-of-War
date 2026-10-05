@@ -11,7 +11,7 @@ import { SettingsOverlay } from './overlays/settings-overlay'
 import { DifficultySelect } from './screens/difficulty-select'
 import { GameBriefing } from './screens/game-briefing'
 import { GameOverScreen } from './screens/game-over'
-import { HowToPlay } from './screens/how-to-play'
+
 import { MainMenu } from './screens/main-menu'
 import { ModeSelect } from './screens/mode-select'
 import { ReadyCheck } from './screens/ready-check'
@@ -30,8 +30,7 @@ function ActiveScreen() {
       return <ModeSelect />
     case 'difficulty':
       return <DifficultySelect />
-    case 'howto':
-      return <HowToPlay />
+    
     case 'tutorial':
       return <Tutorial />
     case 'briefing':

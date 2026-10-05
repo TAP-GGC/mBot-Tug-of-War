@@ -797,14 +797,16 @@ export function generateMicrogame(difficulty: Difficulty, serial = 0, forcedFami
     loop: choiceControls,
     function: choiceControls,
     complexity: choiceControls,
-    'loop-count': [
-      { input: 'cross' as const, label: 'Count one loop' },
+     'loop-count': [
+      { input: 'square' as const, label: 'Add one' },
+      { input: 'circle' as const, label: 'Take one away' },
+      { input: 'cross' as const, label: 'Lock in your answer' },
     ],
   } as const
 
   if (family === 'loop-count') {
     const payload = makeLoopCountPayload(difficulty)
-    return { id: uniqueId(`loop-count-${serial}`), kind: 'loop-count', mechanic: 'trace', name: 'LOOP COUNT', description: 'Count the executions without seeing your running total.', objective: 'Press ✕ once for every loop execution. Your count stays hidden until time is up.', controls: [...controls['loop-count']], difficulty, timeLimit: timeLimitFor(difficulty), payload }
+        return { id: uniqueId(`loop-count-${serial}`), kind: 'loop-count', mechanic: 'trace', name: 'LOOP COUNT', description: 'Work out how many times the loop runs.', objective: 'Set your answer with □ and ○, then press ✕ to lock it in. Your number stays hidden until you lock in.', controls: [...controls['loop-count']], difficulty, timeLimit: timeLimitFor(difficulty), payload }
   }
 
 
