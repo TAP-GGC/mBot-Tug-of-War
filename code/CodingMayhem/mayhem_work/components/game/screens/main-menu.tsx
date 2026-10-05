@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BookOpen, FlaskConical, Play, Settings } from 'lucide-react'
+import { BookOpen, FlaskConical, GraduationCap, Play, Settings } from 'lucide-react'
 import { useGame } from '@/lib/game/game-context'
 import { useGameInput } from '@/lib/game/input'
 import { ArcadeButton } from '../arcade-button'
 import { RobotSprite } from '../robot-sprite'
+import { hasCompletedTutorial } from './tutorial'
 
 
 const SNIPPETS = [
@@ -18,11 +19,17 @@ const SNIPPETS = [
 export function MainMenu() {
   const { dispatch } = useGame()
   const [selected, setSelected] = useState(0)
+  /** Null until we have checked, so the server and client render the same markup. */
+  const [tutorialDone, setTutorialDone] = useState<boolean | null>(null)
 
   const menuItems = [
     {
       label: 'Play',
       action: () => dispatch({ type: 'GO_TO', screen: 'mode' }),
+    },
+    {
+      label: 'Tutorial',
+      action: () => dispatch({ type: 'GO_TO', screen: 'tutorial' }),
     },
     {
       label: 'How to Play',
@@ -37,6 +44,14 @@ export function MainMenu() {
         ]
       : []),
   ]
+
+  useEffect(() => {
+    const done = hasCompletedTutorial()
+    setTutorialDone(done)
+    if (!done) {
+      setSelected(1)
+    }
+  }, [])
 
   useEffect(() => {
     if (selected >= menuItems.length) {
@@ -63,6 +78,11 @@ export function MainMenu() {
       menuItems[selected]?.action()
     }
   })
+
+  const highlight = (index: number) =>
+    selected === index
+      ? 'ring-4 ring-primary ring-offset-4 ring-offset-background scale-[1.03]'
+      : 'hover:scale-[1.03]'
 
   return (
     <div className="relative flex min-h-screen flex-col px-10 py-8">
@@ -141,7 +161,7 @@ export function MainMenu() {
             size="xl"
             tone="accent"
             onClick={menuItems[0].action}
-           className="hover:scale-[1.03]"
+            className={highlight(0)}
           >
             <Play className="size-6 fill-current" aria-hidden="true" />
             Play
@@ -149,9 +169,19 @@ export function MainMenu() {
 
           <ArcadeButton
             size="lg"
-            tone="neutral"
+            tone={tutorialDone === false ? 'accent' : 'neutral'}
             onClick={menuItems[1].action}
-            className="hover:scale-[1.03]"
+            className={highlight(1)}
+          >
+            <GraduationCap className="size-5" aria-hidden="true" />
+            {tutorialDone === false ? 'Start Here · Tutorial' : 'Tutorial'}
+          </ArcadeButton>
+
+          <ArcadeButton
+            size="lg"
+            tone="neutral"
+            onClick={menuItems[2].action}
+            className={highlight(2)}
           >
             <BookOpen className="size-5" aria-hidden="true" />
             How to Play
@@ -161,16 +191,18 @@ export function MainMenu() {
             <ArcadeButton
               size="lg"
               tone="neutral"
-              onClick={menuItems[2].action}
-              className={
-                selected === 2
-                  ? 'ring-4 ring-primary ring-offset-4 ring-offset-background scale-[1.03]'
-                  : ''
-              }
+              onClick={menuItems[3].action}
+              className={highlight(3)}
             >
               <FlaskConical className="size-5" aria-hidden="true" />
               Dev Lab
             </ArcadeButton>
+          )}
+
+          {tutorialDone === false && (
+            <p className="text-center text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
+              New to this? The tutorial takes a couple of minutes.
+            </p>
           )}
         </nav>
       </main>

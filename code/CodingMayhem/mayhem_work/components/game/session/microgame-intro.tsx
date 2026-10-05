@@ -13,10 +13,11 @@ interface MicrogameIntroProps {
   round: number
   /** Rendered over the card, e.g. the countdown. */
   children?: ReactNode
+  footer?: ReactNode
   dimmed?: boolean
 }
 
-export function MicrogameIntro({ microgame, round, children, dimmed }: MicrogameIntroProps) {
+export function MicrogameIntro({ microgame, round, children, footer, dimmed }: MicrogameIntroProps) {
   const color = DIFFICULTIES[microgame.difficulty].colorVar
 
   return (
@@ -71,6 +72,7 @@ export function MicrogameIntro({ microgame, round, children, dimmed }: Microgame
             </ul>
           </section>
         </div>
+        {footer}
       </article>
       {children}
     </div>

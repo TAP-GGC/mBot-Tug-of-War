@@ -42,6 +42,10 @@ const NAMES: Record<ControlInput, string> = {
   l1: 'L1',
   r1: 'R1',
   options: 'Options',
+  up: 'Up',
+  down: 'Down',
+  left: 'Left',
+  right: 'Right',
 }
 
 export function controlName(input: ControlInput) {

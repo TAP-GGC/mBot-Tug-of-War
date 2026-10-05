@@ -14,6 +14,7 @@ import { HowToPlay } from './screens/how-to-play'
 import { MainMenu } from './screens/main-menu'
 import { ModeSelect } from './screens/mode-select'
 import { ReadyCheck } from './screens/ready-check'
+import { Tutorial } from './screens/tutorial'
 import { GameSession } from './session/game-session'
 import { DevLab } from './screens/dev-lab'
 import { useEffect, useState } from 'react'
@@ -30,6 +31,8 @@ function ActiveScreen() {
       return <DifficultySelect />
     case 'howto':
       return <HowToPlay />
+    case 'tutorial':
+      return <Tutorial />
     case 'briefing':
       return <GameBriefing />
     case 'ready':

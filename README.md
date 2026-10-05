@@ -1,133 +1,108 @@
-<!-- height or width of logo may be adjusted -->
-<!-- This section is where you will replace the link to your transparent logo, the title of your project, and the very short desciptor of your project -->
-<!-- If you used Canva to make your icon and don't want to pay for a background remover, you can use the website https://www.remove.bg/ to do so -->
 <p align="center">
-  <img alt="Template Logo" src="media/logos/Transparent Version.png" width="" height="350" />
-  <h1 align="center">Project Template (Example: A Game that Emphasizes the Importance of Programming Statements)</h1>
-  <p align="center">A project for ... by team ... </p>
+  <img alt="mBot Coding Mayhem logo (placeholder, to be replaced)" src="media/logos/Transparent Version.png" height="350" />
+  <h1 align="center">mBot Coding Mayhem</h1>
+  <p align="center">A programming workshop game, played with PS4 controllers and a real robot, by Team Afro</p>
 </p>
-<!-- the emojis are not set in stone! If you'd like you can remove them entirely or select your own from https://gist.github.com/rxaviers/7360908 you are welcome to -->
 
-## :loudspeaker: About
-The objective of the workshop is  ...
-<!-- You can look at other TAP projects if you need a better idea of how to describe your workshops objectives -->
+## About
+The objective of the workshop is to show kids that programming is not a daunting task and that they can do it too.
 
-This workshop has participants do ...
+Participants play **mBot Coding Mayhem**, a fast-paced game made of short Python-themed "microgames." Players use PS4 controllers to answer programming challenges such as tracing a loop, spotting a bug, or ordering lines of code. Every answer physically moves a real mBot robot: in Solo mode a correct answer pushes the robot away, and in Two Player mode players race to pull the robot to their side in a tug of war.
 
 ## :bulb: Project Information
-<!-- 
-Your Options for target audience: 
-  - High School
-  - College
-  - Middle School
-  - K-12
-  - Non-Stem
-  - Undergraduate
-You can select from a range of audiences or a single auidience. Examples: 
-    Middle School - College 
-    High School - College
-    K-12
-  You will be presenting most often to your peers who are taking introductory technology classes, so more often than not you should be including college in your target audience range. 
--->
-* <b>Difficulty Level:</b> Choose your workshop difficulty (Beginner/Intermediate/Advanced)
-* <b>Target Audience:</b> K12 - College (edit .md file to view all options presented in the markdown comments)
-* <b>Duration of Workshop:</b> How long your workshop takes (1 hour, 30 minutes, etc.) 
-* <b>Needed Materials:</b> Materials needed to do your workshop (computer with keyboard, sphero, etc.)
-* <b>Learning Outcomes:</b> The primary goal of this project is to teach participants ...
-* <b>Your Main Technology</b> Name of Technology and then a brief descriptor. You will go more in depth on the technology used in a different section. 
+* <b>Difficulty Level:</b> Beginner
+* <b>Target Audience:</b> K-12
+* <b>Duration of Workshop:</b> 1 hour and 15 minutes
+* <b>Needed Materials:</b> A computer, one or two PS4 controllers with USB cables (two for Two Player mode), an mBot robot (connected over Bluetooth), and Python for the robot server
+* <b>Learning Outcomes:</b> The primary goal of this project is to teach participants basic Python programming ideas, including variables, conditionals, loops, functions, Booleans and debugging, and to build their confidence that they can learn to code.
+* <b>Main Technologies:</b> Next.js/React (the game interface), Python (the robot server), the mBot (the robot), and PS4 controllers (player input).
 * [Technology Ambassador Program](https://tapggc.org/) <b>(TAP)</b> is a project-based class that provides a collaborative environment for students to work with their fellow classmates on a semester-long project using technologies of their choice. TAP strives to increase participation in IT through numerous outreach activities and workshops that are designed to showcase the creative and fun side of technology.
-<!-- Commercial Video stored in the Media folder will be linked here -->
 
-[Commercial Video](https://github.com/TAP-GGC/NinjaTurtles/assets/157164928/94b037a6-8912-44da-8a8c-84c0b8a0afb8)
+## :pencil2: Team: Team Afro
 
-<!-- videos can also be dragged and dropped into markdown files if you want them embedded -->
-
-## :pencil2: Team: Team Name
-
-<!-- Use the team photo of your choice once youve uploaded it to the team photo folder within the media folder -->
-<img alt="art featuring batman, wonder woman, and superman" src = "media/team photos/Team Photo.JPG" width="" height="300">
-
-> (From left to right: Batman,  Wonder Woman, Superman.)
-<!-- replace with full names of your team members -->
-
-* Team Member 1
-* Team Member 2
-* Team Member 3
-* Team Member 4
+* David Jones
+* Rahsun Mclaurin
+* Caleb Polk
 
 ## :mortar_board: Advisors
-<!-- name of the two professors overseeing your TAP class -->
-* Dr. John Doe
-* Dr. Jane Doe
-
+* Dr. Anca Doloc Mihu
+* Dr. Cindy Robertson
 
 ## :page_with_curl: Project Description
-A more thorough description of your project. Not a full walkthrough, but describe the different sections of your project and the gist of what participants will be doing when interacting with it and what they'll learn.
+mBot Coding Mayhem is a browser-based game that connects to a physical mBot robot. The game has two modes:
 
-## :memo: Publications
-<!-- team members, then professors/advisors. "Name of Publication", event, month and day, year, Georgia Gwinnett College. -->
-1. Team Member, Team Member, Team Member, John Doe, Jane Doe. "A Real Fake Workshop", Fake Event, April 1, 2024, Georgia Gwinnett College.  
+* **Solo / Bomb Mode:** You play alone while the mBot creeps closer. Correct answers push it away and wrong answers let it move closer.
+* **Two Player Tug of War:** Two players answer the same challenges at the same time. The first correct answer pulls the mBot toward that player's side.
 
-## :open_hands: Outreach
-<i>List the outreach events your team has participated in. </i>
+Before each game, a **Ready Check** screen confirms that the controllers and the robot are connected, and each player presses X to confirm they are ready. There are four difficulty levels (Easy, Medium, Hard and Extreme) with round timers of 30, 25, 20 and 20 seconds. Higher difficulties use more complex code and more misleading answer choices instead of only shorter timers.
 
-Example:
-
-1. <b>TAP Expo</b>, April 1, 2021, Georgia Gwinnett College: to promote the IT field and encourage college students to sign up for TAP.
-2. <b>Class Workshops</b>, April 13-15, 2021, Georgia Gwinnett College: to promote the IT field to non-IT students.
-
-## :mag_right: Similar Projects
-<i>Use this section to link to a project done in the TAP program that is related in some way to your own. This can be a sister project done during your TAP semester or a TAP project done in the past. Example: </i> 
-
-If you're interested in more workshops that utilize Scratch, check out [Space Mechanic](https://github.com/TAP-GGC/NinjaTurtles)!
+The microgames include Quick Code, Bubble Blitz, Lane Logic, Bug Hunt, Code Order, Match Attack, Trace Race, Boolean Blitz, Loop Lab, Function Forge, Complexity Crash, Loop Count, and Algorithm Arena (a two-player maze race on Hard and Extreme). After every round, the game shows the correct answer and a short explanation, so mistakes become learning moments. In Two Player mode, both players must acknowledge the result before the next round starts.
 
 ## :computer: Technology
-<i> Replace Scratch with whatever technology you're using and make sure to have a logo of that technology uploaded to the technology folder within the media folder. </i>
-<!-- be sure to use the alt text feature in case anybody viewing your repo is using  screen reader! you want your workshop to be as accessible as possible -->
-<p align="center">
-  <img alt="Scratch Logo" src = "media/technology/scratch logo.png" width="200" height="200"/>
-</p>
+* **Next.js / React / TypeScript / Tailwind CSS** power the game interface in the browser.
+* **PS4 controllers** are read through the browser's Gamepad API. X, Circle, Square and Triangle select answers 1-4, and the left stick works like a D-pad.
+* **Python** runs a small local robot server (port 5001) that relays commands from the game to the mBot over Bluetooth.
+* **mBot** is the physical robot that moves forward and backward as players answer.
+* We chose these technologies to make programming feel hands-on, physical and fun, so that kids can see that coding is something they can do.
 
-* [Scratch](https://scratch.mit.edu/) is a block-based programming language developed by the MIT Media Lab as an education tool for children to learn computing in a fun and interactive way.
-* Scratch has drag-and-drop interfaces. Unlike text-based programming language like Java or C where you physically type every line of code, in Scratch, you can drag and drop pre-made codes and organize them into an algorithm. It's like solving a jigsaw puzzle!
-* Explain why your team chose this technology for this workshop.
+## :file_folder: Repository Structure
+```
+code/
+  CodingMayhem/mayhem_work/   The final game (Next.js app)
+  tug_of_war/                 An earlier prototype (Flask and Next.js versions)
+documents/                    Tutorial, workshop and publication materials
+media/                        Logos, photos, videos and technology images
+resources/                    Additional resources
+```
 
-<p align="center">
-<img src = "media/technology/block-based language.png" width ="400" height="200">
-</p>
+## Project Setup/Installation
+The game lives in `code/CodingMayhem/mayhem_work`.
 
-## Project Setup/Installation 
-<i> This section is dedicated to linking to .md files in your documents/tutorial/ folder that will contain instructions on installation
+**Requirements:** [Node.js](https://nodejs.org/) (with npm). To play with the robot you also need the mBot Python/BLE server running on port 5001.
 
-Your repo doesn't have to have every section used below. This is just an example so you can get an idea of what your own repo should look like</i>
+1. Open a terminal in `code/CodingMayhem/mayhem_work`.
+2. Install dependencies:
+   ```
+   npm install
+   ```
+   On Windows PowerShell, use `npm.cmd install` instead.
+3. Start the game:
+   ```
+   npm run dev
+   ```
+   (`npm.cmd run dev` on PowerShell.)
+4. Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### Opening a blank Scratch page 
-[Click here to view instructions](/documents/tutorial%20materials/Opening%20a%20blank%20Scratch%20page.md)
+### Connecting the hardware
+1. Connect PS4 controller 1 by USB. For Two Player mode, also connect controller 2.
+2. Start the mBot Python/BLE server on port 5001 and connect the mBot over Bluetooth. The game expects the server to provide `/robot/status`, `/robot/forward`, `/robot/backward` and `/robot/stop`.
+3. The Ready Check screen verifies the controllers and safely tests the mBot with `/robot/stop`.
+4. Each player presses X to confirm they are READY. The Start button unlocks once every required system is ready.
 
-[Video with Scratch instructions](https://youtu.be/v-GUbj7DMEE)
-
-<!-- if your project uses scratch, you can reuse any of these instructions (be sure to include CS First alternatives) -->
-## CS First Installation Walkthrough
-[Click here to view instructions](/documents/tutorial%20materials/CS%20FIRST/CS%20First%20Walkthrough.md)
-
-### Getting to the game 
-[Click here to view instructions](/documents/tutorial%20materials/Getting%20to%20the%20Game.md)
+### Developer Test Lab
+When running with `npm run dev`, the Main Menu shows a **DEV LAB** button. It skips the hardware Ready Check, so you can test microgames without an mBot or controllers. Keyboard fallback: Player 1 uses `1`/`2`/`3`/`4` for X/Circle/Square/Triangle, and Player 2 uses `7`/`8`/`9`/`0`.
 
 ## Usage
-<i> Describe HOW to use your game. </i> 
-Example: 
-1. Press the Left arrow key to move to the left.
-2. Press the Right arrow key to move to the right.
-3. Press the Up arrow key to move up.
-4. Press the Down arrow key to move down.
-5. You may also replace the arrow keys with a Makey Makey. 
+1. Choose **Solo** or **Two Player** mode, then pick a difficulty.
+2. Complete the Ready Check (each player presses X).
+3. Read the intro for each microgame, then answer before the timer runs out:
+   * **X** = choice 1
+   * **Circle** = choice 2
+   * **Square** = choice 3
+   * **Triangle** = choice 4
+   * **Left stick** = left/right/up/down in microgames that need movement
+4. Watch the mBot move based on your answers, read the explanation after each round, and press X to continue.
+5. Keep playing until the mBot is pulled to one player's side (Two Player) or you survive the challenges (Solo).
 
-## Short Demo Instructions 
-[Demo Video on how to install and play our game](https://youtu.be/mA80Aa55t-U)
+## :memo: Publications
+_Coming soon._
 
-## Workshop Instructions 
-[Click here to view workshop walkthrough pdf file](/documents/tutorial%20materials/Scratch%20Workshop%20Walkthrough.pdf)
+## :open_hands: Outreach
+_Coming soon._
 
-[Our Game Workshop Video](https://youtu.be/Mtsre0iMStM)
+## :mag_right: Similar Projects
+_Coming soon._
 
-
+## License
+See the [LICENSE](LICENSE) file.
+```

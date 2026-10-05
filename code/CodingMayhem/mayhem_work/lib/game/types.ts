@@ -67,8 +67,6 @@ export interface MicrogameDefinition<TPayload = unknown> {
   objective: string
   controls: MicrogameControl[]
   difficulty: Difficulty
-  isDevSession: boolean
-  devControllerReady: boolean
   /** Seconds */
   timeLimit: number
   payload: TPayload
@@ -126,6 +124,7 @@ export type Screen =
   | 'mode'
   | 'difficulty'
   | 'howto'
+  | 'tutorial'
   | 'briefing'
   | 'ready'
   | 'session'

@@ -1,7 +1,7 @@
 'use client'
-
+import { Check, HelpCircle } from 'lucide-react'
 import { moveRobot } from '@/lib/game/robot-control'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { RULES } from '@/lib/game/config'
 import { generateMicrogame } from '@/lib/game/challenges'
@@ -9,6 +9,7 @@ import { useGame } from '@/lib/game/game-context'
 import { useGameInput } from '@/lib/game/input'
 import type { PlayerId, RoundResult, SessionState } from '@/lib/game/types'
 import { usePausableTimer } from '@/lib/game/use-pausable-timer'
+import { ControllerGlyph } from '../controller-glyph'
 import { MicrogameRenderer } from '../microgames/registry'
 import { Countdown } from './countdown'
 import { FailureOverlay } from './failure-overlay'
@@ -17,14 +18,118 @@ import { MicrogameScreen } from './microgame-screen'
 import { SuccessOverlay } from './success-overlay'
 
 
+const INTRO_PLAYERS: Record<SessionState['mode'], PlayerId[]> = {
+  solo: [1],
+  versus: [1, 2],
+}
+
+/**
+ * The instructions stay on screen until every active player confirms they have
+ * read them: X on a controller, or W (Player 1) / Up Arrow (Player 2).
+ */
 function IntroPhase({ session, paused, onDone }: { session: SessionState; paused: boolean; onDone: () => void }) {
-  usePausableTimer(RULES.introMs, paused, onDone)
+  const { dispatch } = useGame()
+  const players = INTRO_PLAYERS[session.mode]
+  const [confirmed, setConfirmed] = useState<Partial<Record<PlayerId, boolean>>>({})
+  const doneRef = useRef(false)
+
+  const confirm = useCallback(
+    (player: PlayerId) => {
+      if (paused || !players.includes(player)) return
+      setConfirmed((current) => (current[player] ? current : { ...current, [player]: true }))
+    },
+    [paused, players],
+  )
+
+  useGameInput((event) => {
+    if (event.input === 'cross') confirm(event.player)
+  }, !paused)
+
+  useEffect(() => {
+    if (paused) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+      const key = e.key.toLowerCase()
+      if (key === 'w') confirm(1)
+      else if (key === 'arrowup') confirm(2)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [paused, confirm])
+
+  const allConfirmed = players.every((player) => confirmed[player])
+
+  useEffect(() => {
+    if (allConfirmed && !doneRef.current) {
+      doneRef.current = true
+      onDone()
+    }
+  }, [allConfirmed, onDone])
+
+  const keyHints: Record<PlayerId, string> = { 1: 'W key', 2: 'Up arrow' }
+  const waitingOn = players.filter((player) => !confirmed[player])
+
+  const status = allConfirmed
+    ? 'Get ready!'
+    : waitingOn.length === 1 && players.length > 1
+      ? `Waiting for Player ${waitingOn[0]}…`
+      : 'Read the instructions, then confirm you are ready'
+
   return (
-    <MicrogameIntro microgame={session.microgame} round={session.round}>
-      <button type="button" onClick={onDone} className="absolute bottom-0 right-0 text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground">
-        {'Skip →'}
-      </button>
-    </MicrogameIntro>
+    <MicrogameIntro
+      microgame={session.microgame}
+      round={session.round}
+      footer={
+        <div className="mt-8 flex flex-col items-center gap-3">
+          <p className="font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">
+            {status}
+          </p>
+
+          <div className="flex flex-wrap justify-center gap-3">
+            {players.map((player) => (
+              <button
+                key={player}
+                type="button"
+                onClick={() => confirm(player)}
+                disabled={Boolean(confirmed[player])}
+                className={cn(
+                  'flex items-center gap-3 rounded-xl px-5 py-3 font-display text-sm uppercase ring-2 transition',
+                  confirmed[player]
+                    ? 'bg-success/15 text-success ring-success'
+                    : 'bg-card text-foreground ring-accent hover:bg-accent/10',
+                )}
+              >
+                {confirmed[player] ? (
+                  <Check className="size-5" strokeWidth={3} aria-hidden="true" />
+                ) : (
+                  <ControllerGlyph input="cross" size="sm" />
+                )}
+                <span>
+                  {session.mode === 'versus' ? `Player ${player}` : 'Ready'}
+                  {confirmed[player] ? ': Ready' : ` · or ${keyHints[player]}`}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-1 flex flex-col items-center gap-2">
+            <button
+              type="button"
+              onClick={() => dispatch({ type: 'OPEN_OVERLAY', overlay: 'help' })}
+              className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground"
+            >
+              <HelpCircle className="size-4" aria-hidden="true" />
+              Review controls
+            </button>
+            {session.round === 1 && !allConfirmed && (
+              <p className="text-xs text-muted-foreground">
+                Take your time — nothing starts until everyone is ready.
+              </p>
+            )}
+          </div>
+        </div>
+      }
+    />
   )
 }
 
