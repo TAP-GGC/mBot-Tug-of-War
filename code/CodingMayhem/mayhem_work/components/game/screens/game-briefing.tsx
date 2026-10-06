@@ -7,6 +7,7 @@ import { useGame } from '@/lib/game/game-context'
 import { ArcadeButton } from '../arcade-button'
 import { DifficultyBadge } from '../difficulty-badge'
 import { ScreenHeader } from '../screen-header'
+import { useGameInput } from '@/lib/game/input'
 
 const STEP_ICONS = [Code2, Target, Zap]
 const STEP_COLORS = ['var(--primary)', 'var(--success)', 'var(--accent)']
@@ -17,6 +18,15 @@ export function GameBriefing() {
   const difficulty = state.difficulty ?? 'easy'
   const modeInfo = MODES[mode]
   const diffInfo = DIFFICULTIES[difficulty]
+    useGameInput((event) => {
+    if (event.input === 'cross') {
+      dispatch({ type: 'GO_TO', screen: 'ready' })
+    }
+
+    if (event.input === 'circle') {
+      dispatch({ type: 'GO_TO', screen: 'difficulty' })
+    }
+  })
 
   return (
     <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-10 py-10">
@@ -83,6 +93,9 @@ export function GameBriefing() {
           Ready
         </ArcadeButton>
        
+       <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+          Controller: ✕ to continue · ○ to go back
+        </p>
       </div>
     </div>
   )

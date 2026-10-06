@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { Bluetooth, Check, Play, Radio, X } from 'lucide-react'
 import { useGame } from '@/lib/game/game-context'
+import type { RobotMode } from '@/lib/game/types'
 import {
   assignControllerToPlayer,
   clearControllerAssignments,
@@ -15,6 +16,9 @@ import {
 import { checkRobotConnection } from '@/lib/game/robot-connection'
 import { ArcadeButton } from '../arcade-button'
 import { ScreenHeader } from '../screen-header'
+import { useGameInput } from '@/lib/game/input'
+
+
 
 function Status({
   ok,
@@ -86,6 +90,15 @@ export function ReadyCheck() {
    * FALSE = Virtual robot mode
    */
   const [usePhysicalRobot, setUsePhysicalRobot] = useState(true)
+
+
+   const selectRobotMode = useCallback(
+    (robotMode: RobotMode) => {
+      setUsePhysicalRobot(robotMode === 'physical')
+      dispatch({ type: 'SET_ROBOT_MODE', robotMode })
+    },
+    [dispatch],
+  )
 
   /*
    * Start every Ready Check with a clean
@@ -305,6 +318,41 @@ export function ReadyCheck() {
     p2Ready &&
     robotRequirementMet
 
+ /*
+   * The press that confirms the last player must not also start the game, so
+   * ✕ only starts once everything has been ready for a moment.
+   */
+  const [startArmed, setStartArmed] = useState(false)
+
+  useEffect(() => {
+    if (!allReady) {
+      setStartArmed(false)
+      return
+    }
+
+    const id = window.setTimeout(() => setStartArmed(true), 500)
+
+    return () => window.clearTimeout(id)
+  }, [allReady])
+
+    useGameInput((event) => {
+    if (event.input === 'cross' && allReady && startArmed) {
+      dispatch({ type: 'START_SESSION' })
+    }
+
+    if (event.input === 'circle') {
+      dispatch({ type: 'GO_TO', screen: 'briefing' })
+    }
+
+    // Left and right pick the robot mode, matching the order on screen.
+    if (event.input === 'left') {
+      selectRobotMode('physical')
+    }
+
+    if (event.input === 'right') {
+      selectRobotMode('virtual')
+    }
+  })   
   /*
    * Keep these only to determine whether a
    * controller is currently connected.
@@ -392,16 +440,9 @@ export function ReadyCheck() {
               </p>
 
               <div className="mt-4 grid grid-cols-2 gap-3">
-                <button
+                                <button
                   type="button"
-                  onClick={() => {
-                  setUsePhysicalRobot(true)
-
-                  dispatch({
-                    type: 'SET_ROBOT_MODE',
-                    robotMode: 'physical',
-                  })
-                }}
+                  onClick={() => selectRobotMode('physical')}
                   className={`rounded-2xl border px-4 py-4 text-left transition ${
                     usePhysicalRobot
                       ? 'border-accent bg-accent/10'
@@ -409,7 +450,7 @@ export function ReadyCheck() {
                   }`}
                 >
                   <p className="font-display text-sm uppercase">
-                    Physical mBot
+                    ◁ Physical mBot
                   </p>
 
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -419,14 +460,7 @@ export function ReadyCheck() {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setUsePhysicalRobot(false)
-
-                    dispatch({
-                      type: 'SET_ROBOT_MODE',
-                      robotMode: 'virtual',
-                    })
-                  }}
+                  onClick={() => selectRobotMode('virtual')}
                   className={`rounded-2xl border px-4 py-4 text-left transition ${
                     !usePhysicalRobot
                       ? 'border-accent bg-accent/10'
@@ -434,7 +468,7 @@ export function ReadyCheck() {
                   }`}
                 >
                   <p className="font-display text-sm uppercase">
-                    Virtual Robot
+                    Virtual Robot ▷
                   </p>
 
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -499,10 +533,16 @@ export function ReadyCheck() {
         >
           <Play className="size-5 fill-current" />
 
-          {allReady
+        {allReady
             ? 'Start Mayhem'
             : 'Waiting for All Systems'}
         </ArcadeButton>
+
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+          {allReady
+            ? 'Controller: ✕ to start · ◁ ▷ robot mode · ○ to go back'
+            : 'Controller: ✕ to claim a player · ◁ ▷ robot mode · ○ to go back'}
+        </p>
 
         {!allReady && (
           <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
