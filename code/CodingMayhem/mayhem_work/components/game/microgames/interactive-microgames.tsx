@@ -103,7 +103,7 @@ export function QuickChoiceMicrogame({ definition, mode, active, player, onResol
         })}
       </ul>
       <p className="text-center text-xs text-muted-foreground">
-        {shared ? 'Both players answer the same challenge. The round resolves after both lock in.' : mode === 'solo' ? `Keyboard: ${Object.values(KEYBOARD_HINTS.p1).join(' ')} · or click a choice` : `Player ${player ?? 1}: use your controller to answer`}
+        {shared ? 'One answer each. First correct answer wins; a wrong answer only knocks out that player.' : mode === 'solo' ? `Keyboard: ${Object.values(KEYBOARD_HINTS.p1).join(' ')} · or click a choice` : `Player ${player ?? 1}: use your controller to answer`}
       </p>
     </div>
   )
@@ -245,19 +245,35 @@ export function CodeBuildMicrogame({
     2: 0,
   })
 
-  const [wrongPlayer, setWrongPlayer] = useState<
-    BuildPlayer | null
-  >(null)
+  const [wrongPlayers, setWrongPlayers] = useState<
+    Record<BuildPlayer, boolean>
+  >({ 1: false, 2: false })
 
   const [executingPlayer, setExecutingPlayer] =
     useState<BuildPlayer | null>(null)
 
-  const [finished, setFinished] = useState(false)
+  const [finished, setFinished] = useState<Record<BuildPlayer, boolean>>({
+  1: false,
+  2: false,
+})
 
-  const resolvedRef = useRef(false)
+const resolvedRef = useRef<Record<BuildPlayer, boolean>>({
+  1: false,
+  2: false,
+})
+
+  // Latest sequences, so two quick presses before a re-render (or both players
+  // pressing in the same frame) never build from a stale copy.
+  const sequencesRef = useRef(sequences)
+  sequencesRef.current = sequences
+
+  const blockRefs = useRef<Record<BuildPlayer, (HTMLButtonElement | null)[]>>({ 1: [], 2: [] })
 
   useEffect(() => {
-    resolvedRef.current = false
+    resolvedRef.current = {
+  1: false,
+  2: false,
+}
 
     setSequences({
       1: [],
@@ -269,23 +285,35 @@ export function CodeBuildMicrogame({
       2: 0,
     })
 
-    setWrongPlayer(null)
+    setWrongPlayers({ 1: false, 2: false })
     setExecutingPlayer(null)
-    setFinished(false)
+    setFinished({
+  1: false,
+  2: false,
+})
   }, [definition.id])
+
+  // Keep each player's highlighted block visible if their panel has to scroll.
+  useEffect(() => {
+    ;([1, 2] as const).forEach((p) => {
+      blockRefs.current[p][selectedBlocks[p]]?.scrollIntoView({ block: 'nearest' })
+    })
+  }, [selectedBlocks])
 
   const place = (
     index: number,
     p: BuildPlayer
   ) => {
-    if (!active || finished || executingPlayer !== null) return
+    if (!active || finished[p] || executingPlayer !== null) return
 
-    const sequence = sequences[p]
+    const sequence = sequencesRef.current[p]
 
     if (sequence.includes(index)) return
+    if (sequence.length >= payload.correctOrder.length) return
 
     const next = [...sequence, index]
 
+    sequencesRef.current = { ...sequencesRef.current, [p]: next }
     setSequences((prev) => ({
       ...prev,
       [p]: next,
@@ -308,11 +336,12 @@ export function CodeBuildMicrogame({
 
     if (!correct) {
       // Wrong program: shake it, explain, then allow another attempt.
-      setWrongPlayer(p)
+      setWrongPlayers((prev) => ({ ...prev, [p]: true }))
 
       setTimeout(() => {
-        setWrongPlayer(null)
+        setWrongPlayers((prev) => ({ ...prev, [p]: false }))
 
+        sequencesRef.current = { ...sequencesRef.current, [p]: [] }
         setSequences((prev) => ({
           ...prev,
           [p]: [],
@@ -330,34 +359,42 @@ export function CodeBuildMicrogame({
     // Correct program — show execution animation.
     setExecutingPlayer(p)
 
-    setTimeout(() => {
-      if (resolvedRef.current) return
+   setTimeout(() => {
+  if (resolvedRef.current[p]) return
 
-      resolvedRef.current = true
-      setFinished(true)
+  resolvedRef.current[p] = true
 
-      onResolve({
-        outcome: 'success',
-        player: p,
-        explanation: payload.explanation,
-        correctAnswer: payload.correctOrder
-          .map((v) => payload.blocks[v])
-          .join(' → '),
-      })
-    }, isSolo ? 1600 : 900)
-  }
+  setFinished((prev) => ({
+    ...prev,
+    [p]: true,
+  }))
+
+
+  setExecutingPlayer(null)
+   
+  onResolve({
+    outcome: 'success',
+    player: p,
+    explanation: payload.explanation,
+    correctAnswer: payload.correctOrder
+      .map((v) => payload.blocks[v])
+      .join(' → '),
+  })
+}, isSolo ? 1600 : 900)}
 
   useGameInput(
     (event) => {
-      if (!active || finished || executingPlayer !== null) return
+  if (!active || executingPlayer !== null) return
 
-      const p = isSolo
-        ? 1
-        : (event.player as BuildPlayer)
+  const p = isSolo
+    ? 1
+    : (event.player as BuildPlayer)
+
+  if (p !== 1 && p !== 2) return
+  if (finished[p]) return
 
       if (p !== 1 && p !== 2) return
 
-      const sequence = sequences[p]
       const blocks = payload.blocks
       if (
         event.input === 'up' ||
@@ -409,19 +446,21 @@ export function CodeBuildMicrogame({
         )
       }
     },
-    active && !finished
+    active
   )
 
   const renderPlayer = (p: BuildPlayer) => {
     const sequence = sequences[p]
     const selected = selectedBlocks[p]
-    const isWrong = wrongPlayer === p
+    const isWrong = wrongPlayers[p]
     const isExecuting = executingPlayer === p
 
     return (
       <div
         className={cn(
-          'flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4 transition-all',
+          // Scrolls instead of clipping when a long program doesn't fit; the
+          // selected block is kept in view for controller players.
+          'flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain p-2 transition-all',
           isWrong && 'animate-shake',
           isExecuting && 'ring-2 ring-accent/40'
         )}
@@ -465,8 +504,8 @@ export function CodeBuildMicrogame({
         </div>
 
         {/* Program slots */}
-        <div className="rounded-2xl border-2 border-border bg-card/60 p-1.5">
-          <div className="mb-2 font-display text-[10px] uppercase tracking-wider text-muted-foreground">
+        <div className="shrink-0 rounded-2xl border-2 border-border bg-card/60 p-1.5">
+          <div className="mb-1 font-display text-[10px] uppercase tracking-wider text-muted-foreground">
             Program execution order
           </div>
 
@@ -482,7 +521,7 @@ export function CodeBuildMicrogame({
                 <div
                   key={position}
                   className={cn(
-                    'flex min-h-7 items-center gap-2 rounded-lg border px-2 py-1 font-mono text-[11px] transition-all duration-300',
+                    'flex min-h-7 min-w-0 items-center gap-2 rounded-lg border px-2 py-0.5 font-mono text-[11px] transition-all duration-300',
                     block
                       ? 'border-accent/60 bg-accent/10'
                       : 'border-dashed border-border bg-background/40'
@@ -493,7 +532,7 @@ export function CodeBuildMicrogame({
                   </span>
 
                   {block ? (
-                    <code>{block}</code>
+                    <code className="min-w-0 break-words">{block}</code>
                   ) : (
                     <span className="text-muted-foreground">
                       DROP CODE HERE
@@ -534,7 +573,7 @@ export function CodeBuildMicrogame({
         )}
 
         {/* Available blocks */}
-        <div className="grid min-h-0 flex-1 grid-cols-2 gap-2 overflow-hidden p-2">
+        <div className="grid shrink-0 grid-cols-2 gap-1.5 p-1">
           {payload.blocks.map((block, i) => {
             const used = sequence.includes(i)
             const position = sequence.indexOf(i)
@@ -542,13 +581,11 @@ export function CodeBuildMicrogame({
             return (
               <button
                 key={`${block}-${i}`}
+                ref={(el) => {
+                  blockRefs.current[p][i] = el
+                }}
                 type="button"
-                disabled={
-                  !active ||
-                  used ||
-                  isExecuting ||
-                  finished
-                }
+                
                 onClick={() => place(i, p)}
                 className={cn(
                 'group flex min-h-0 min-w-0 items-center gap-2 rounded-xl border-2 px-3 py-2 text-left font-mono transition-all duration-200',
@@ -568,7 +605,7 @@ export function CodeBuildMicrogame({
                     : i + 1}
                 </span>
 
-                <code className="text-xs font-medium text-foreground">
+                <code className="min-w-0 break-words text-xs font-medium text-foreground">
                   {block}
                 </code>
 
@@ -587,8 +624,10 @@ export function CodeBuildMicrogame({
 
   if (isSolo) {
     return (
-      <div className="flex flex-1 flex-col justify-center px-6 pb-6 pt-10">
-        <div className="mx-auto w-full max-w-4xl">
+      // my-auto centers when there is room; unlike justify-center it never
+      // pushes the top of an overflowing program out of reach.
+      <div className="flex min-h-0 flex-1 flex-col px-6 pb-6 pt-10">
+        <div className="mx-auto my-auto flex min-h-0 w-full max-w-4xl flex-col">
           {renderPlayer(1)}
         </div>
       </div>
@@ -597,7 +636,7 @@ export function CodeBuildMicrogame({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-b border-border px-5 pb-3 pt-6 text-center">
+      <div className="shrink-0 border-b border-border px-5 py-2 text-center">
         <p className="font-display text-xs uppercase tracking-[0.2em] text-primary">
           CODE ORDER
         </p>
@@ -621,298 +660,182 @@ export function CodeBuildMicrogame({
 
 export function BubbleBlitzMicrogame({
   definition,
-  mode,
   active,
   player,
   onResolve,
 }: MicrogameProps<BubblePayload>) {
   const { payload } = definition
 
-  const [pickedBy, setPickedBy] =
-    useState<Partial<Record<PlayerId, number>>>({})
-  const [aim, setAim] =
-    useState<Partial<Record<PlayerId, number>>>({ 1: 0, 2: 0 })
-  const [popping, setPopping] = useState<number | null>(null)
-  const [poppedBubbles, setPoppedBubbles] = useState<Set<number>>(new Set())
+  const [aim, setAim] = useState<Record<PlayerId, number>>({
+    1: 0,
+    2: 0,
+  })
 
-  useEffect(() => {
-  setPickedBy({})
-  setAim({ 1: 0, 2: 0 })
-  setPopping(null)
-  setPoppedBubbles(new Set())
-}, [definition])
+  const [popped, setPopped] = useState<number[]>([])
 
-  const shared = mode === 'versus' && !player
+  const [eliminated, setEliminated] = useState<Record<PlayerId, boolean>>({
+    1: false,
+    2: false,
+  })
 
-  const positions = useMemo(() => {
-    const count = payload.bubbles.length
+  const pop = (index: number, playerId: PlayerId) => {
+    if (!active || eliminated[playerId] || popped.includes(index)) return
 
-    const sizeRange =
-      count <= 4
-        ? { min: 125, max: 150 }
-        : count <= 8
-          ? { min: 95, max: 120 }
-          : count <= 12
-            ? { min: 72, max: 92 }
-            : { min: 58, max: 76 }
+    const correct = index === payload.correctIndex
 
-    const generated: Array<{
-      x: number
-      y: number
-      size: number
-    }> = []
-
-    for (let i = 0; i < count; i++) {
-      let placed = false
-
-      for (let attempt = 0; attempt < 300 && !placed; attempt++) {
-        const size =
-          sizeRange.min +
-          Math.floor(
-            Math.random() *
-              (sizeRange.max - sizeRange.min + 1)
-          )
-
-        const radiusPercent = (size / 2 / 800) * 100
-        const padding = radiusPercent + 4
-
-        const x =
-          padding +
-          Math.random() * Math.max(1, 100 - padding * 2)
-
-        const y =
-          padding +
-          Math.random() * Math.max(1, 100 - padding * 2)
-
-        const overlaps = generated.some((other) => {
-          const dx = ((x - other.x) / 100) * 800
-          const dy = ((y - other.y) / 100) * 800
-          const distance = Math.sqrt(dx * dx + dy * dy)
-
-          return (
-            distance <
-            size / 2 + other.size / 2 + 14
-          )
-        })
-
-        if (!overlaps) {
-          generated.push({ x, y, size })
-          placed = true
-        }
-      }
-
-      if (!placed) {
-        generated.push({
-          x: 8 + Math.random() * 84,
-          y: 8 + Math.random() * 84,
-          size: sizeRange.min,
-        })
-      }
+    // RIGHT ANSWER = immediate win.
+    if (correct) {
+      onResolve({
+        outcome: 'success',
+        player: playerId,
+        explanation: undefined,
+        correctAnswer: payload.bubbles[payload.correctIndex],
+      })
+      return
     }
 
-    return generated
-  }, [payload.bubbles])
+    // WRONG ANSWER = remove that bubble and lock out only that player. The
+    // session records the miss right away and keeps the round open for the
+    // other player; it ends the round once both have missed.
+    setPopped((current) => [...current, index])
+    setEliminated((current) => ({ ...current, [playerId]: true }))
 
-  const pop = (
-  index: number,
-  answeringPlayer: PlayerId
-) => {
-  if (
-    !active ||
-    pickedBy[answeringPlayer] !== undefined ||
-    popping !== null ||
-    poppedBubbles.has(index)
-  ) {
-    return
-  }
-
-  setPopping(index)
-
-  const correct = index === payload.correctIndex
-
-  window.setTimeout(() => {
-    // Permanently hide this bubble
-    setPoppedBubbles((prev) => {
-      const next = new Set(prev)
-      next.add(index)
-      return next
+    onResolve({
+      outcome: 'failure',
+      player: playerId,
+      explanation: payload.explanation,
+      correctAnswer: payload.bubbles[payload.correctIndex],
     })
-
-    setPickedBy((prev) => ({
-      ...prev,
-      [answeringPlayer]: index,
-    }))
-
-    window.setTimeout(() => {
-      setPopping(null)
-
-      onResolve({
-        outcome: correct ? 'success' : 'failure',
-        player: answeringPlayer,
-        explanation: payload.explanation,
-        correctAnswer:
-          payload.bubbles[payload.correctIndex],
-      })
-    }, 100)
-  }, 420)
-}
+  }
 
   useGameInput(
     (event) => {
-      const answeringPlayer =
-        player ?? event.player
+      const playerId = event.player
 
-      if (!answeringPlayer) return
+      // In shared versus mode, each controller controls only its own cursor.
+      if (player !== undefined && playerId !== player) return
+
+      if (eliminated[playerId]) return
 
       if (event.input === 'left') {
-        setAim((prev) => ({
-          ...prev,
-          [answeringPlayer]:
-            ((prev[answeringPlayer] ?? 0) +
-              payload.bubbles.length -
-              1) %
+        setAim((current) => ({
+          ...current,
+          [playerId]:
+            (current[playerId] + payload.bubbles.length - 1) %
             payload.bubbles.length,
         }))
       }
 
       if (event.input === 'right') {
-        setAim((prev) => ({
-          ...prev,
-          [answeringPlayer]:
-            ((prev[answeringPlayer] ?? 0) + 1) %
-            payload.bubbles.length,
+        setAim((current) => ({
+          ...current,
+          [playerId]:
+            (current[playerId] + 1) % payload.bubbles.length,
         }))
       }
 
       if (event.input === 'cross') {
-        pop(
-          aim[answeringPlayer] ?? 0,
-          answeringPlayer
-        )
+        pop(aim[playerId], playerId)
       }
     },
-    active
+    active,
+  )
+
+  const positions = useMemo(
+    () => [
+      'left-[8%] top-[22%]',
+      'left-[55%] top-[12%]',
+      'left-[24%] top-[62%]',
+      'right-[8%] top-[54%]',
+    ],
+    [],
   )
 
   return (
-    <div className="relative flex flex-1 flex-col overflow-hidden p-5">
+    <div className="relative flex min-h-0 flex-1 overflow-hidden p-8">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,color-mix(in_oklch,var(--primary)_12%,transparent),transparent_55%)]" />
 
-      <div className="relative z-10 mx-auto w-[min(92%,800px)] rounded-full bg-card/90 px-5 py-3 text-center shadow-lg ring-1 ring-border">
+      <div className="absolute left-1/2 top-6 z-10 w-[90%] -translate-x-1/2 rounded-full bg-card/90 px-5 py-2 text-center shadow-lg ring-1 ring-border">
         <p className="font-display text-sm uppercase text-accent">
           {payload.prompt}
         </p>
 
-        <code className="mt-1 block whitespace-pre-wrap text-xs text-muted-foreground">
-          {payload.code ?? ''}
+        <code className="mt-1 block whitespace-pre text-xs text-muted-foreground">
+          {'code' in payload ? payload.code : ''}
         </code>
       </div>
 
-      <div
-        className="relative z-10 mx-auto mt-4 aspect-square w-full max-w-4xl overflow-hidden rounded-[2rem] border border-border/70 bg-surface/45 ring-1 ring-primary/10"
-        style={{ cursor: 'crosshair' }}
-      >
-        {payload.bubbles.map((bubble, i) => {
-          const isPicked =
-            Object.values(pickedBy).includes(i)
+      {payload.bubbles.map((bubble, i) => {
+        const isPopped = popped.includes(i)
 
-          const isCorrect =
-            i === payload.correctIndex
+        if (isPopped) return null
 
-          const position = positions[i]!
+        const p1Aim = aim[1] === i && !eliminated[1]
+        const p2Aim = aim[2] === i && !eliminated[2]
 
-          const isAimed =
-            !isPicked &&
-            ((aim[1] === i && player !== 2) ||
-              (aim[2] === i && player === 2))
+        return (
+          <button
+            key={`${bubble}-${i}`}
+            type="button"
+            disabled={!active || (eliminated[1] && eliminated[2])}
+            onClick={() => pop(i, player ?? 1)}
+            className={cn(
+              'absolute flex size-28 items-center justify-center rounded-full border-4 font-display text-xl transition-all duration-200 hover:scale-110',
+              positions[i],
+              (p1Aim || p2Aim) &&
+                'scale-110 ring-4 ring-accent ring-offset-4 ring-offset-transparent',
+              'animate-float bg-primary/15 text-foreground backdrop-blur-sm',
+            )}
+            style={{
+              animationDelay: `${i * 140}ms`,
+              borderColor:
+                p1Aim && p2Aim
+                  ? 'var(--accent)'
+                  : p1Aim
+                    ? 'var(--ps-cross)'
+                    : p2Aim
+                      ? 'var(--ps-circle)'
+                      : 'var(--primary)',
+            }}
+          >
+            {bubble}
 
-          const isPopping = popping === i
-          if (poppedBubbles.has(i)) return null
+            {p1Aim && (
+              <span className="absolute -bottom-7 rounded-full bg-card px-2 py-1 text-[10px] text-primary">
+                P1
+              </span>
+            )}
 
-          return (
-            <div
-              key={`${bubble}-${i}`}
-              className="absolute"
-              style={{
-                left: `${position.x}%`,
-                top: `${position.y}%`,
-                width: position.size,
-                height: position.size,
-                transform:
-                  'translate(-50%, -50%)',
-              }}
-            >
-              <button
-                type="button"
-                disabled={
-                  !active ||
-                  popping !== null ||
-                  (shared
-                    ? Object.keys(pickedBy).length >= 2
-                    : pickedBy[player ?? 1] !==
-                      undefined)
-                }
-                onClick={() =>
-                  pop(i, player ?? 1)
-                }
-                className={cn(
-                  'absolute inset-0 flex items-center justify-center rounded-full border-4 font-display transition-all duration-300',
-                  'hover:scale-110 hover:brightness-125',
-                  isAimed &&
-                    'ring-4 ring-primary/70 ring-offset-2',
-                  isPopping &&
-                    'scale-[1.35] opacity-0',
-                  !isPicked &&
-                    !isPopping &&
-                    'animate-float bg-primary/15 text-foreground backdrop-blur-sm',
-                  isPicked &&
-                    (isCorrect
-                      ? 'bg-success text-on-color'
-                      : 'bg-danger text-on-color')
-                )}
-                style={{
-                  fontSize: Math.max(
-                    12,
-                    Math.round(
-                      position.size * 0.18
-                    )
-                  ),
-                  borderColor: isPicked
-                    ? isCorrect
-                      ? 'var(--success)'
-                      : 'var(--danger)'
-                    : 'var(--primary)',
-                }}
-              >
-                {bubble}
-              </button>
-              {isPopping && (
-                <span className="pointer-events-none absolute inset-[-10px] rounded-full border-4 border-white animate-ping" />
-              )}
-            </div>
-          )
-        })}
+            {p2Aim && (
+              <span className="absolute -bottom-7 rounded-full bg-card px-2 py-1 text-[10px] text-secondary">
+                P2
+              </span>
+            )}
+          </button>
+        )
+      })}
+
+      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-card/80 px-4 py-2 text-xs text-muted-foreground">
+        <ControllerGlyph input="left" size="sm" /> /{' '}
+        <ControllerGlyph input="right" size="sm" /> Move
+        &nbsp;·&nbsp;
+        <ControllerGlyph input="cross" size="sm" /> Pop
       </div>
 
-      <div className="relative z-10 mx-auto mt-3 rounded-full bg-card/90 px-4 py-2 text-xs text-muted-foreground">
-        <ControllerGlyph
-          input="lstick"
-          size="sm"
-        />
-        Aim with ← →
-        &nbsp;
-        <ControllerGlyph
-          input="cross"
-          size="sm"
-        />
-        Pop
-        &nbsp;•&nbsp;
-        Mouse: click a bubble
-      </div>
+      {eliminated[1] && (
+        <div className="absolute bottom-16 left-8 rounded-full bg-card/90 px-4 py-2 text-xs text-danger">
+          PLAYER 1 — OUT
+        </div>
+      )}
+
+      {eliminated[2] && (
+        <div className="absolute bottom-16 right-8 rounded-full bg-card/90 px-4 py-2 text-xs text-danger">
+          PLAYER 2 — OUT
+        </div>
+      )}
     </div>
   )
 }
-
 export function MatchPairsMicrogame({ definition, active, player, onResolve }: MicrogameProps<MatchPayload>) {
   const { payload } = definition
   const [selectedLeft, setSelectedLeft] = useState<number | null>(null)
@@ -974,7 +897,7 @@ export function MatchPairsMicrogame({ definition, active, player, onResolve }: M
       explanation: payload.explanation,
       correctAnswer: 'All pairs matched.',
     })
-  }
+}
 }
 
   const attemptDurationMs = Math.max(7000, Math.min(12000, definition.timeLimit * 1000))
@@ -1136,7 +1059,7 @@ export function TraceRaceMicrogame({
   const isSolo = mode === 'solo'
   const isVersus = mode === 'versus' && !player
   type TracePlayer = 1 | 2
-
+{}
   const makeQuestion = (p: 1 | 2, index: number): TracePayload => {
     const n = index + p
 
@@ -1310,6 +1233,15 @@ const [scores, setScores] = useState<
   1: 0,
   2: 0,
 })
+
+const [wrongExplanation, setWrongExplanation] = useState<
+  Record<TracePlayer, string | null>
+>({
+  1: null,
+  2: null,
+})
+
+const [soloWrongExplanation, setSoloWrongExplanation] = useState<string | null>(null)
   const [robotPosition, setRobotPosition] = useState(50)
   const [finished, setFinished] = useState(false)
 
@@ -1360,67 +1292,100 @@ const [scores, setScores] = useState<
   // ------------------------------------------------------------
 
   const answerSolo = (answerIndex: number) => {
-    if (!active || soloLocked || soloFinished) return
+  if (!active || soloLocked || soloFinished) return
 
-    const correct = answerIndex === soloQuestion.correctIndex
+  const correct = answerIndex === soloQuestion.correctIndex
 
-    setSoloSelected(answerIndex)
-    setSoloLocked(true)
+  setSoloSelected(answerIndex)
+  setSoloLocked(true)
 
-    if (correct) {
-      const newBattery = Math.min(100, battery + 25)
-      setBattery(newBattery)
+  if (!correct) {
+    setSoloWrongExplanation(
+  soloQuestion.wrongExplanation ??
+    'Review the code trace and try again.'
+)
+} else {
+  setSoloWrongExplanation(null)
+}
 
-      if (newBattery >= 100) {
-        setTimeout(() => {
-  if (resolvedRef.current) return
+if (correct) {
+  const newBattery = Math.min(100, battery + 25)
+  setBattery(newBattery)
 
-  resolvedRef.current = true
-  setSoloFinished(true)
-
-  onResolve({
-    outcome: 'success',
-    player: 1,
-    explanation: 'The robot battery reached 100%.',
-    correctAnswer: '100% battery',
-  })
-}, 1800)
-        return
-      }
-    }
-
-    // Wrong or correct under 100% = next question.
+  if (newBattery >= 100) {
     setTimeout(() => {
       if (resolvedRef.current) return
 
-      const next = soloQuestionIndex + 1
+      resolvedRef.current = true
+      setSoloFinished(true)
 
-      setSoloQuestionIndex(next)
-      setSoloQuestion(makeQuestion(1, next))
-      setSoloSelected(0)
-      setSoloLocked(false)
-    }, 350)
+      onResolve({
+        outcome: 'success',
+        player: 1,
+        explanation: 'The robot battery reached 100%.',
+        correctAnswer: '100% battery',
+      })
+    }, 1800)
+
+    return
+  }
+}
+
+// Wrong or correct under 100% = next question.
+// Wrong or correct under 100% = next question.
+setTimeout(() => {
+  if (resolvedRef.current) return
+
+  const next = soloQuestionIndex + 1
+
+  setSoloQuestionIndex(next)
+  setSoloQuestion(makeQuestion(1, next))
+  setSoloSelected(0)
+  setSoloLocked(false)
+  setSoloWrongExplanation(null)
+}, 1800)   // <-- this closes the setTimeout
   }
 
   // ------------------------------------------------------------
   // VERSUS ANSWER
   // ------------------------------------------------------------
 
-  const answerVersus = (p: 1 | 2, answerIndex: number) => {
-    if (!active || locked[p] || finished) return
+  const answerVersus = (p: TracePlayer, answerIndex: number) => {
+  if (!active || locked[p] || finished) return
 
-    const question = questions[p]
-    const correct = answerIndex === question.correctIndex
+  const question = questions[p]
+  const correct = answerIndex === question.correctIndex
 
-    setSelected((prev) => ({
-      ...prev,
-      [p]: answerIndex,
-    }))
+  setSelected((prev) => ({
+    ...prev,
+    [p]: answerIndex,
+  }))
 
-    setLocked((prev) => ({
-      ...prev,
-      [p]: true,
-    }))
+  setSelected((prev) => ({
+    ...prev,
+    [p]: answerIndex,
+  }))
+
+  setLocked((prev) => ({
+    ...prev,
+    [p]: true,
+  }))
+
+  if (!correct) {
+    // ...
+  setWrongExplanation((prev) => ({
+    ...prev,
+    [p]:
+      question.wrongExplanation ??
+      'Review the code trace and try again.',
+  }))
+} else {
+  setWrongExplanation((prev) => ({
+    ...prev,
+    [p]: null,
+  }))
+}
+
 
     if (correct) {
       const newScore = scores[p] + 1
@@ -1668,29 +1633,78 @@ const [scores, setScores] = useState<
               <CodeBlock code={soloQuestion.code} />
             </div>
 
-            <div className="mx-auto grid w-full max-w-3xl grid-cols-2 gap-3">
-              {soloQuestion.steps.map((step, i) => (
-                <button
-                  key={`${step}-${i}`}
-                  type="button"
-                  disabled={!active || soloLocked || soloFinished}
-                  onClick={() => answerSolo(i)}
-                  className={cn(
-                    'rounded-2xl border-2 p-5 text-left font-mono text-xl transition-all',
-                    soloSelected === i
-                      ? 'border-accent bg-accent/10 -translate-y-1'
-                      : 'border-border bg-surface/70 hover:border-primary',
-                    soloLocked && 'cursor-not-allowed opacity-70'
-                  )}
-                >
-                  <span className="mr-2 font-display">
-                    {i + 1}.
-                  </span>
+           <div className="mx-auto grid w-full max-w-3xl grid-cols-2 gap-3">
+  {soloQuestion.steps.map((step, i) => {
+    const isCorrectAnswer = i === soloQuestion.correctIndex
+    const isSelectedAnswer = soloSelected === i
 
-                  {step}
-                </button>
-              ))}
-            </div>
+    return (
+      <button
+        key={`${step}-${i}`}
+        type="button"
+        disabled={!active || soloLocked || soloFinished}
+        onClick={() => answerSolo(i)}
+        className={cn(
+          'rounded-2xl border-2 p-5 text-left font-mono text-xl transition-all',
+
+          // Before answering
+          !soloLocked &&
+            'border-border bg-surface/70 hover:border-primary',
+
+          // Correct answer after locking
+          soloLocked &&
+            isCorrectAnswer &&
+            'border-green-500 bg-green-500/15 text-green-400',
+
+          // Wrong selected answer after locking
+          soloLocked &&
+            isSelectedAnswer &&
+            !isCorrectAnswer &&
+            'border-destructive bg-destructive/15 text-destructive',
+
+          // Selected answer before locking
+          !soloLocked &&
+            isSelectedAnswer &&
+            'border-accent bg-accent/10 -translate-y-1',
+
+          soloLocked && 'cursor-not-allowed',
+        )}
+      >
+        <span className="mr-2 font-display">
+          {i + 1}.
+        </span>
+
+        {step}
+      </button>
+    )
+  })}
+</div>
+
+{soloLocked && (
+  <div className="mx-auto mt-3 w-full max-w-3xl rounded-2xl border-2 border-border bg-surface/80 p-4">
+    {soloSelected === soloQuestion.correctIndex ? (
+      <div className="font-bold text-green-400">
+        ✅ Correct!
+      </div>
+    ) : (
+      <>
+        <div className="font-bold text-destructive">
+          ❌ Not quite!
+        </div>
+
+        <div className="mt-1 text-sm text-foreground">
+          <span className="font-bold">Why:</span>{' '}
+          {soloWrongExplanation ?? 'Review the code trace and try again.'}
+        </div>
+
+        <div className="mt-2 text-sm text-green-400">
+          <span className="font-bold">Correct answer:</span>{' '}
+          {soloQuestion.steps[soloQuestion.correctIndex]}
+        </div>
+      </>
+    )}
+  </div>
+)}
 
             <p className="text-center text-xs text-muted-foreground">
               Question {soloQuestionIndex + 1} · Wrong answers do not
@@ -1701,6 +1715,7 @@ const [scores, setScores] = useState<
       </div>
     )
   }
+
 
   // ------------------------------------------------------------
   // VERSUS UI
@@ -1798,11 +1813,12 @@ const [scores, setScores] = useState<
         </div>
       </div>
     )
-    })}
+  })}
 </div>
 </div>
   )
 }
+
 function LearningChoiceButtons({ options, active, selected, correctIndex, onChoose }: { options: string[]; active: boolean; selected: number | null; correctIndex: number; onChoose: (index: number) => void }) {
   return (
     <div className="mx-auto grid w-full max-w-4xl grid-cols-2 gap-4">
@@ -1960,23 +1976,25 @@ export function LoopCountMicrogame({
   }
 
   useGameInput(
-    (event) => {
-      const p = player ?? event.player
+  (event) => {
+    const p = player ?? event.player
 
-      if (event.input === 'square') {
-        changeCount(p, 1)
-      }
+    if (p !== 1 && p !== 2) return
 
-      if (event.input === 'circle') {
-        changeCount(p, -1)
-      }
+    if (event.input === 'square') {
+      changeCount(p, 1)
+    }
 
-      if (event.input === 'cross') {
-        lockAnswer(p)
-      }
-    },
-    active
-  )
+    if (event.input === 'circle') {
+      changeCount(p, -1)
+    }
+
+    if (event.input === 'cross') {
+      lockAnswer(p)
+    }
+  },
+  active
+)
 
   // PC keyboard controls
   useEffect(() => {
@@ -1985,9 +2003,10 @@ export function LoopCountMicrogame({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || resolvedRef.current) return
       
-      // On a shared two-player screen there is no single owner for these keys,
-      // so each player uses their own number keys instead.
-      if (shared) return
+      // In versus there is no single owner for Space/Backspace/Enter (the split
+      // screen mounts one instance per player, so both would react), so each
+      // player uses their own mapped keys through useGameInput instead.
+      if (mode !== 'solo') return
 
       const p = player ?? 1
 
@@ -2012,7 +2031,7 @@ export function LoopCountMicrogame({
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [active, player, locked, counts, shared])
+  }, [active, player, locked, counts, mode])
 
   const renderPlayerBox = (p: PlayerId) => {
     const isLocked = !!locked[p]
@@ -2649,4 +2668,3 @@ export function ComplexityCrashMicrogame({ definition, active, player, onResolve
   const { selected, choose } = useLearningChoice(payload, active, player, onResolve)
   return <div className="flex flex-1 flex-col justify-center gap-7 p-8"><div className="text-center"><p className="font-display text-sm uppercase tracking-[0.2em] text-danger">COMPLEXITY CRASH</p><h3 className="font-display mt-2 text-3xl uppercase">How fast does this code grow?</h3></div><CodeBlock code={payload.code} /><div className="grid grid-cols-2 gap-4 mx-auto w-full max-w-4xl">{payload.options.map((o,i)=><button key={o} type="button" disabled={!active || selected!==null} onClick={()=>choose(i)} className={cn('rounded-2xl border-2 p-6 font-mono text-2xl transition-all hover:-translate-y-1', selected===i?'border-accent bg-accent/10':'border-border bg-surface/70')}>{o}</button>)}</div></div>
 }
-

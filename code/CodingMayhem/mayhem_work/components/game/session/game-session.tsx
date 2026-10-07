@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { RULES } from '@/lib/game/config'
 import { generateMicrogame } from '@/lib/game/challenges'
 import { useGame } from '@/lib/game/game-context'
-import { rumbleController, useGameInput } from '@/lib/game/input'
+import { PlayerInputScope, rumbleController, useGameInput } from '@/lib/game/input'
 import type { PlayerId, RoundResult, SessionState } from '@/lib/game/types'
 import { usePausableTimer } from '@/lib/game/use-pausable-timer'
 import { ControllerGlyph } from '../controller-glyph'
@@ -17,6 +17,14 @@ import { MicrogameIntro } from './microgame-intro'
 import { MicrogameScreen } from './microgame-screen'
 import { SuccessOverlay } from './success-overlay'
 
+
+
+/**
+ * Microgames that draw both players in one view (one board, two cursors or two
+ * side-by-side panels). Every other kind is mounted once per player in split
+ * screen, each half wrapped in a PlayerInputScope.
+ */
+const SHARED_VERSUS_KINDS = new Set(['code-build', 'bubble-blitz'])
 
 const INTRO_PLAYERS: Record<SessionState['mode'], PlayerId[]> = {
   solo: [1],
@@ -33,12 +41,21 @@ function IntroPhase({ session, paused, onDone }: { session: SessionState; paused
   const [confirmed, setConfirmed] = useState<Partial<Record<PlayerId, boolean>>>({})
   const doneRef = useRef(false)
 
+  const previousRound = session.mode === 'versus' ? session.previousRound : null
+  const reviewing = (player: PlayerId) => Boolean(previousRound) && !session.acknowledged[player]
+
   const confirm = useCallback(
     (player: PlayerId) => {
       if (paused || !players.includes(player)) return
+      // A player still reading last round's result acknowledges it first;
+      // that never confirms or acknowledges anything for the other player.
+      if (previousRound && !session.acknowledged[player]) {
+        dispatch({ type: 'ACKNOWLEDGE_RESULT', player })
+        return
+      }
       setConfirmed((current) => (current[player] ? current : { ...current, [player]: true }))
     },
-    [paused, players],
+    [paused, players, previousRound, session.acknowledged, dispatch],
   )
 
   useGameInput((event) => {
@@ -81,6 +98,27 @@ function IntroPhase({ session, paused, onDone }: { session: SessionState; paused
       round={session.round}
       footer={
         <div className="mt-8 flex flex-col items-center gap-3">
+          {previousRound && players.some(reviewing) && (
+            <div className="grid w-full max-w-4xl grid-cols-2 gap-4">
+              {players.map((player) =>
+                reviewing(player) ? (
+                  <div key={player} className="flex flex-col gap-2">
+                    <p className="text-center font-display text-[11px] uppercase tracking-[0.2em] text-accent">
+                      Last round
+                    </p>
+                    <PlayerResultCard
+                      player={player}
+                      result={previousRound.results[player]}
+                      roundWinner={previousRound.roundWinner}
+                    />
+                  </div>
+                ) : (
+                  <div key={player} aria-hidden="true" />
+                ),
+              )}
+            </div>
+          )}
+
           <p className="font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">
             {status}
           </p>
@@ -106,7 +144,11 @@ function IntroPhase({ session, paused, onDone }: { session: SessionState; paused
                 )}
                 <span>
                   {session.mode === 'versus' ? `Player ${player}` : 'Ready'}
-                  {confirmed[player] ? ': Ready' : ` · or ${keyHints[player]}`}
+                  {confirmed[player]
+                    ? ': Ready'
+                    : reviewing(player)
+                      ? ': Continue'
+                      : ` · or ${keyHints[player]}`}
                 </span>
               </button>
             ))}
@@ -138,9 +180,54 @@ function ResultTimer({ paused, onDone }: { paused: boolean; onDone: () => void }
   return null
 }
 
-function PlayerResultCard({ player, result }: { player: PlayerId; result?: RoundResult }) {
+function MatchTimer({
+  paused,
+  onDone,
+}: {
+  paused: boolean
+  onDone: () => void
+}) {
+  const remaining = usePausableTimer(
+    RULES.matchDurationMs,
+    paused,
+    onDone,
+  )
+
+  const totalSeconds = Math.ceil(remaining / 1000)
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+
+  return (
+    <div className="flex shrink-0 justify-center">
+      <p
+        className="rounded-full bg-card/80 px-4 py-1 font-display text-sm tabular-nums tracking-[0.15em] text-muted-foreground ring-1 ring-border"
+        aria-label={`Match time remaining: ${minutes} minutes ${seconds} seconds`}
+      >
+        {minutes}:{seconds.toString().padStart(2, '0')}
+      </p>
+    </div>
+  )
+}
+
+function PlayerResultCard({
+  player,
+  result,
+  roundWinner = null,
+}: {
+  player: PlayerId
+  result?: RoundResult
+  roundWinner?: PlayerId | null
+}) {
   if (!result) {
-    return <div className="rounded-2xl border border-border bg-card/90 p-5"><p className="font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">Player {player}</p><p className="mt-2 text-sm text-muted-foreground">No result recorded.</p></div>
+    const beatenBy = roundWinner && roundWinner !== player ? roundWinner : null
+    return (
+      <div className="rounded-2xl border border-border bg-card/90 p-5">
+        <p className="font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">Player {player}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {beatenBy ? `Player ${beatenBy} solved it first.` : 'No result recorded.'}
+        </p>
+      </div>
+    )
   }
   const success = result.outcome === 'success'
   const timeout = result.outcome === 'timeout'
@@ -165,25 +252,35 @@ function PlayerResultCard({ player, result }: { player: PlayerId; result?: Round
 
 function VersusResultOverlay({ session }: { session: SessionState }) {
   const { dispatch } = useGame()
+  useGameInput((event) => {
+  if (event.input !== 'cross') return
+
+  dispatch({
+    type: 'ACKNOWLEDGE_RESULT',
+    player: event.player,
+  })
+}, true)
   const p1 = session.roundResults[1]
   const p2 = session.roundResults[2]
   const pending = ([1, 2] as const).filter((player) => !session.acknowledged[player])
-  const p1Correct = p1?.outcome === 'success'
-  const p2Correct = p2?.outcome === 'success'
-  const headline = p1Correct && !p2Correct ? 'PLAYER 1 WINS THE ROUND' : p2Correct && !p1Correct ? 'PLAYER 2 WINS THE ROUND' : p1Correct && p2Correct ? 'BOTH PLAYERS GOT IT' : 'NOBODY SCORES'
+  const headline = session.roundWinner ? `PLAYER ${session.roundWinner} WINS THE ROUND` : 'NOBODY SCORES'
 
   return (
-    <div className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center overflow-hidden rounded-[2rem]">
+    <div className="pointer-events-auto fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto p-4">
       <div className="absolute inset-0 bg-background/55 backdrop-blur-[2px]" />
-      <div className="relative mx-6 w-full max-w-5xl rounded-[2rem] border border-border/80 bg-card/95 p-7 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative mb-[40vh] w-full max-w-5xl max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[2rem] border border-border/80 bg-card/95 p-5 sm:p-7 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
         <div className="text-center">
           <p className="font-display text-xs uppercase tracking-[0.25em] text-accent">Round Result</p>
           <h2 className="mt-2 font-display text-4xl uppercase">{headline}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Read both results before continuing.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {session.isOver
+              ? `First to ${RULES.versus.winScore}: ${session.scores[1]} – ${session.scores[2]}`
+              : 'Each player continues when ready. Your result stays up until you press continue.'}
+          </p>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-5">
-          <PlayerResultCard player={1} result={p1} />
-          <PlayerResultCard player={2} result={p2} />
+          <PlayerResultCard player={1} result={p1} roundWinner={session.roundWinner} />
+          <PlayerResultCard player={2} result={p2} roundWinner={session.roundWinner} />
         </div>
         <div className="mt-6 flex justify-center gap-3">
           {pending.map((player) => (
@@ -195,6 +292,14 @@ function VersusResultOverlay({ session }: { session: SessionState }) {
       </div>
     </div>
   )
+}
+
+function SoloContinueInput() {
+  const { dispatch } = useGame()
+  useGameInput((event) => {
+    if (event.input === 'cross') dispatch({ type: 'ACKNOWLEDGE_RESULT', player: 1 })
+  }, true)
+  return null
 }
 
 function ResultOverlay({ session }: { session: SessionState }) {
@@ -211,6 +316,7 @@ function ResultOverlay({ session }: { session: SessionState }) {
   const pending: PlayerId[] = session.acknowledged[1] ? [] : [1]
   return (
     <>
+      <SoloContinueInput />
       <FailureOverlay title={last.outcome === 'timeout' ? "Time's Up!" : 'Wrong!'} message="mBot moves closer" explanation={last.explanation} correctAnswer={last.correctAnswer} />
       <div className="pointer-events-auto absolute bottom-5 left-1/2 z-40 -translate-x-1/2">
         {pending.map((player) => (
@@ -226,15 +332,55 @@ function ResultOverlay({ session }: { session: SessionState }) {
 function PlayPhase({ session, paused }: { session: SessionState; paused: boolean }) {
   const { dispatch } = useGame()
   const isPlaying = session.phase === 'playing'
-  const sharedVersus = session.mode === 'versus' && ['quick-choice', 'bubble-blitz', 'loop-count', 'algorithm-arena', 'trace-race',].includes(session.microgame.kind)
+  const sharedVersus = SHARED_VERSUS_KINDS.has(session.microgame.kind)
   const player2Microgame = useMemo(() => {
-    if (session.mode !== 'versus' || session.microgame.kind !== 'dodge-code') return session.microgame
-    return {
-      ...generateMicrogame(session.difficulty, session.round * 100 + 2, 'dodge'),
-      timeLimit: session.microgame.timeLimit,
-    }
-  }, [session.mode, session.difficulty, session.round, session.microgame])
+  if (session.mode !== 'versus') return session.microgame
 
+  const family =
+    session.microgame.kind === 'bubble-blitz'
+      ? 'bubble'
+      : session.microgame.kind === 'quick-choice'
+        ? 'choice'
+        : session.microgame.kind === 'match-pairs'
+          ? 'match'
+          : session.microgame.kind === 'dodge-code'
+            ? 'dodge'
+            : session.microgame.kind === 'boolean-blitz'
+              ? 'boolean'
+              : session.microgame.kind === 'loop-lab'
+                ? 'loop'
+                : session.microgame.kind === 'function-forge'
+                  ? 'function'
+                  : session.microgame.kind === 'complexity-crash'
+                    ? 'complexity'
+                    : session.microgame.kind === 'trace-race'
+                      ? 'trace'
+                      : session.microgame.kind === 'bug-hunt'
+                        ? 'bug'
+                        : session.microgame.kind === 'code-build'
+                          ? 'build'
+                          : session.microgame.kind === 'loop-count'
+                            ? 'loop-count'
+                            : session.microgame.kind === 'algorithm-arena'
+                              ? 'algorithm'
+                              : null
+
+  if (!family) return session.microgame
+
+  return {
+    ...generateMicrogame(
+      session.difficulty,
+      session.round * 100 + 2,
+      family,
+    ),
+    timeLimit: session.microgame.timeLimit,
+  }
+}, [
+  session.mode,
+  session.difficulty,
+  session.round,
+  session.microgame,
+])
   const resolve = useCallback((result: RoundResult) => {
     if (session.phase !== 'playing') return
     dispatch({ type: 'RESOLVE_ROUND', result })
@@ -287,8 +433,16 @@ function PlayPhase({ session, paused }: { session: SessionState; paused: boolean
             <MicrogameRenderer definition={session.microgame} mode="versus" active={isPlaying && !paused} onResolve={resolve} />
           ) : (
             <div className="grid flex-1 grid-cols-2 divide-x divide-border/70">
-              <div className="min-w-0"><MicrogameRenderer definition={session.microgame} mode="versus" player={1} active={isPlaying && !paused && !session.roundResults[1]} onResolve={resolve} /></div>
-              <div className="min-w-0"><MicrogameRenderer definition={player2Microgame} mode="versus" player={2} active={isPlaying && !paused && !session.roundResults[2]} onResolve={resolve} /></div>
+              <div className="min-w-0">
+                <PlayerInputScope player={1}>
+                  <MicrogameRenderer definition={session.microgame} mode="versus" player={1} active={isPlaying && !paused && !session.roundResults[1]} onResolve={resolve} />
+                </PlayerInputScope>
+              </div>
+              <div className="min-w-0">
+                <PlayerInputScope player={2}>
+                  <MicrogameRenderer definition={player2Microgame} mode="versus" player={2} active={isPlaying && !paused && !session.roundResults[2]} onResolve={resolve} />
+                </PlayerInputScope>
+              </div>
             </div>
           )
         ) : (
@@ -314,70 +468,108 @@ export function GameSession() {
 
   const lastRobotCommand = useRef<string | null>(null)
 
-useEffect(() => {
-  if (!session) return
-  if (session.robotMode !== 'physical') return
-  if (session.phase !== 'result') return
-  if (!session.lastRound) return
+  useEffect(() => {
+    if (!session) return
+    if (session.robotMode !== 'physical') return
+    if (session.phase !== 'result') return
+    if (!session.lastRound) return
 
-  const commandKey = `${session.id}-${session.round}`
+    const commandKey = `${session.id}-${session.round}`
 
-  // Prevent React re-renders from sending the same command twice.
-  if (lastRobotCommand.current === commandKey) return
-  lastRobotCommand.current = commandKey
+    // Prevent React re-renders from sending the same command twice.
+    if (lastRobotCommand.current === commandKey) return
+    lastRobotCommand.current = commandKey
 
-  if (session.mode === 'solo') {
-    if (session.lastRound.outcome === 'success') {
-      void moveRobot('forward')
+    // SOLO MODE
+    if (session.mode === 'solo') {
+      if (session.lastRound.outcome === 'success') {
+        void moveRobot(1, 'forward')
+      }
+
+      return
     }
 
-    return
-  }
+    // VERSUS MODE
+    // Winner moves forward; loser moves backward.
+    if (session.roundWinner === 1) {
+      void moveRobot(1, 'forward')
+      void moveRobot(2, 'backward')
+    } else if (session.roundWinner === 2) {
+      void moveRobot(2, 'forward')
+      void moveRobot(1, 'backward')
+    }
+  }, [session])
 
-  const p1 = session.roundResults[1]
-  const p2 = session.roundResults[2]
+  useGameInput(
+    (event) => {
+      if (state.overlay !== null) return
 
-  if (!p1 || !p2) return
-
-  const p1Correct = p1.outcome === 'success'
-  const p2Correct = p2.outcome === 'success'
-
-  // Only a successful player moves the physical robot.
-  if (p1Correct && !p2Correct) {
-    void moveRobot('backward')
-  } else if (p2Correct && !p1Correct) {
-    void moveRobot('forward')
-  }
-}, [session])
-
- useGameInput((event) => {
-  if (state.overlay !== null) return
-
-  if (event.input === 'options') {
-    dispatch({ type: 'OPEN_OVERLAY', overlay: 'pause' })
-    return
-  }
-
-  if (!session) return
-
-  if (session.phase === 'intro' && event.input === 'cross') {
-    dispatch({ type: 'SET_PHASE', phase: 'countdown' })
-    return
-  }
-
-  if (session.phase === 'result' && event.input === 'cross') {
-    dispatch({ type: 'ACKNOWLEDGE_RESULT', player: 1 })
-  }
-}, state.overlay === null)
+      if (event.input === 'options') {
+        dispatch({
+          type: 'OPEN_OVERLAY',
+          overlay: 'pause',
+        })
+      }
+    },
+    state.overlay === null,
+  )
 
   if (!session) return null
+
   const roundKey = `${session.id}-${session.round}`
 
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] w-full max-w-[1600px] flex-col overflow-hidden px-[clamp(1rem,3vw,3rem)] py-[clamp(0.75rem,2vh,1.5rem)] pointer-events-auto">
-      {session.phase === 'intro' && <IntroPhase key={`${roundKey}-intro`} session={session} paused={isPaused} onDone={() => dispatch({ type: 'SET_PHASE', phase: 'countdown' })} />}
-      {session.phase === 'countdown' && <MicrogameIntro key={`${roundKey}-countdown`} microgame={session.microgame} round={session.round} dimmed><Countdown paused={isPaused} onComplete={() => dispatch({ type: 'SET_PHASE', phase: 'playing' })} /></MicrogameIntro>}
-      {(session.phase === 'playing' || session.phase === 'result') && <PlayPhase key={`${roundKey}-play`} session={session} paused={isPaused} />}
+      {session.mode === 'versus' &&
+        session.matchStartedAt !== null &&
+        !session.isOver && (
+          <MatchTimer
+            key={session.id}
+            paused={isPaused}
+            onDone={() => dispatch({ type: 'MATCH_TIMEOUT' })}
+          />
+        )}
+
+      {session.phase === 'intro' && (
+        <IntroPhase
+          key={`${roundKey}-intro`}
+          session={session}
+          paused={isPaused}
+          onDone={() =>
+            dispatch({
+              type: 'SET_PHASE',
+              phase: 'countdown',
+            })
+          }
+        />
+      )}
+
+      {session.phase === 'countdown' && (
+        <MicrogameIntro
+          key={`${roundKey}-countdown`}
+          microgame={session.microgame}
+          round={session.round}
+          dimmed
+        >
+          <Countdown
+            paused={isPaused}
+            onComplete={() =>
+              dispatch({
+                type: 'SET_PHASE',
+                phase: 'playing',
+              })
+            }
+          />
+        </MicrogameIntro>
+      )}
+
+      {(session.phase === 'playing' || session.phase === 'result') && (
+        <PlayPhase
+          key={`${roundKey}-play`}
+          session={session}
+          paused={isPaused}
+        />
+      )}
     </div>
   )
 }

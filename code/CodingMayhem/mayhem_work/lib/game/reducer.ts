@@ -5,6 +5,7 @@ import type {
   Difficulty,
   GameMode,
   GameState,
+  MicrogameDefinition,
   Overlay,
   RobotMode,
   RoundResult,
@@ -22,7 +23,7 @@ export type GameAction =
   | { type: 'START_SESSION' }
   | { type: 'RESTART_SESSION' }
   | { type: 'SET_DEV_CONTROLLER_READY'; value: boolean }
-    | {
+  | {
       type: 'START_DEV_SESSION'
       difficulty: Difficulty
       mode: GameMode
@@ -33,6 +34,7 @@ export type GameAction =
   | { type: 'SET_PHASE'; phase: SessionPhase }
   | { type: 'RESOLVE_ROUND'; result: RoundResult }
   | { type: 'NEXT_ROUND' }
+  | { type: 'MATCH_TIMEOUT' }
   | { type: 'OPEN_OVERLAY'; overlay: Exclude<Overlay, null> }
   | { type: 'CLOSE_OVERLAY' }
   | { type: 'QUIT_TO_MENU' }
@@ -48,10 +50,19 @@ export const initialGameState: GameState = {
   devControllerReady: false,
 }
 
-function createSession(mode: GameMode, difficulty: Difficulty, robotMode: RobotMode, ): SessionState {
-  const microgame = getNextMicrogame(difficulty, [])
+function newSessionId() {
+  return Math.random().toString(36).slice(2)
+}
+
+function freshSession(
+  mode: GameMode,
+  difficulty: Difficulty,
+  robotMode: RobotMode,
+  microgame: MicrogameDefinition,
+): SessionState {
   return {
-    id: Math.random().toString(36).slice(2),
+    id: newSessionId(),
+    matchStartedAt: null,
     mode,
     difficulty,
     round: 1,
@@ -64,14 +75,21 @@ function createSession(mode: GameMode, difficulty: Difficulty, robotMode: RobotM
     robot: mode === 'solo' ? RULES.solo.startDistance : 0,
     scores: { 1: 0, 2: 0 },
     roundResults: {},
+    roundWinner: null,
+    previousRound: null,
     acknowledged: {},
     lastRound: null,
     winner: null,
     isOver: false,
     history: [microgame.id],
-    robotMode
+    robotMode,
   }
 }
+
+function createSession(mode: GameMode, difficulty: Difficulty, robotMode: RobotMode): SessionState {
+  return freshSession(mode, difficulty, robotMode, getNextMicrogame(difficulty, []))
+}
+
 function createDevSession(
   mode: GameMode,
   difficulty: Difficulty,
@@ -84,76 +102,93 @@ function createDevSession(
     serial,
     family as Parameters<typeof generateMicrogame>[2],
   )
-
-  return {
-    id: Math.random().toString(36).slice(2),
-    mode,
-    difficulty,
-    round: 1,
-    phase: 'intro',
-    microgame,
-    score: 0,
-    roundsPlayed: 0,
-    streak: 0,
-    bestStreak: 0,
-    robot: mode === 'solo' ? RULES.solo.startDistance : 0,
-    scores: { 1: 0, 2: 0 },
-    roundResults: {},
-    acknowledged: {},
-    lastRound: null,
-    winner: null,
-    isOver: false,
-    history: [microgame.id],
-    robotMode,
-  }
+  return freshSession(mode, difficulty, robotMode, microgame)
 }
+
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
 }
 
-function resolveRound(session: SessionState, result: RoundResult): SessionState {
+function resolveSoloRound(session: SessionState, result: RoundResult): SessionState {
   const robotBefore = session.robot
-  const roundsPlayed = session.roundsPlayed + 1
-
-  if (session.mode === 'solo') {
-    const success = result.outcome === 'success'
-    const robot = success
-      ? clamp(robotBefore + RULES.solo.push, 0, 100)
-      : clamp(robotBefore - RULES.solo.pull, 0, 100)
-    const streak = success ? session.streak + 1 : 0
-    return {
-      ...session,
-      phase: 'result',
-      roundsPlayed,
-      score: success ? session.score + 1 : session.score,
-      streak,
-      bestStreak: Math.max(session.bestStreak, streak),
-      robot,
-      lastRound: { ...result, robotBefore, robotAfter: robot },
-      isOver: robot <= 0,
-    }
-  }
-
-  // Versus: negative values pull toward Player 1, positive toward Player 2.
-  let robot = robotBefore
-  const scores = { ...session.scores }
-  if (result.player && result.outcome !== 'timeout') {
-    const towardP1 = result.player === 1 ? -1 : 1
-    const direction = result.outcome === 'success' ? towardP1 : -towardP1
-    robot = clamp(robotBefore + direction * RULES.versus.step, -RULES.versus.max, RULES.versus.max)
-    if (result.outcome === 'success') scores[result.player] += 1
-  }
-  const winner = robot <= -RULES.versus.max ? 1 : robot >= RULES.versus.max ? 2 : null
+  const success = result.outcome === 'success'
+  const robot = success
+    ? clamp(robotBefore + RULES.solo.push, 0, 100)
+    : clamp(robotBefore - RULES.solo.pull, 0, 100)
+  const streak = success ? session.streak + 1 : 0
 
   return {
     ...session,
     phase: 'result',
-    roundsPlayed,
-    scores,
+    roundsPlayed: session.roundsPlayed + 1,
+    score: success ? session.score + 1 : session.score,
+    streak,
+    bestStreak: Math.max(session.bestStreak, streak),
     robot,
     lastRound: { ...result, robotBefore, robotAfter: robot },
+    acknowledged: {},
+    isOver: robot <= 0,
+  }
+}
+
+/**
+ * Versus rounds are a race: the first correct answer wins the round
+ * immediately. A wrong answer or timeout only knocks out that player; the
+ * round ends with no winner once both players are out.
+ */
+function finishVersusRound(
+  session: SessionState,
+  roundResults: Partial<Record<PlayerId, RoundResult>>,
+  roundWinner: PlayerId | null,
+): SessionState {
+  const robotBefore = session.robot
+  const scores = { ...session.scores }
+  let robot = robotBefore
+
+  if (roundWinner) {
+    scores[roundWinner] += 1
+    robot += roundWinner === 1 ? -RULES.versus.step : RULES.versus.step
+  }
+  robot = clamp(robot, -RULES.versus.max, RULES.versus.max)
+
+  const reachedWinScore = ([1, 2] as const).filter(
+    (player) => scores[player] >= RULES.versus.winScore,
+  )
+  const winner = reachedWinScore.length === 1 ? reachedWinScore[0] : null
+  const isOver = reachedWinScore.length > 0
+
+  const primary =
+    (roundWinner ? roundResults[roundWinner] : undefined) ??
+    roundResults[1] ??
+    roundResults[2]
+
+  return {
+    ...session,
+    phase: 'result',
+    roundsPlayed: session.roundsPlayed + 1,
+    scores,
+    robot,
+    roundResults,
+    roundWinner,
+    previousRound: null,
+    acknowledged: {},
+    lastRound: primary ? { ...primary, robotBefore, robotAfter: robot } : null,
     winner,
-    isOver: winner !== null,
+    isOver,
+  }
+}
+
+function advanceToNextRound(session: SessionState): SessionState {
+  const microgame = getNextMicrogame(session.difficulty, session.history)
+  return {
+    ...session,
+    round: session.round + 1,
+    phase: 'intro',
+    microgame,
+    lastRound: null,
+    roundResults: {},
+    roundWinner: null,
+    history: [...session.history, microgame.id],
   }
 }
 
@@ -162,8 +197,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'GO_TO':
       return { ...state, screen: action.screen, overlay: null }
 
-    
-
     case 'SELECT_MODE':
       return { ...state, mode: action.mode, screen: 'difficulty' }
 
@@ -171,7 +204,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return { ...state, difficulty: action.difficulty, screen: 'briefing' }
 
     case 'SET_ROBOT_MODE':
-      return {...state, robotMode: action.robotMode, }
+      return { ...state, robotMode: action.robotMode }
 
     case 'START_SESSION': {
       if (!state.mode) return { ...state, screen: 'mode' }
@@ -180,45 +213,27 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ...state,
         screen: 'session',
         overlay: null,
-        session: createSession(state.mode, state.difficulty, state.robotMode, ),
+        session: createSession(state.mode, state.difficulty, state.robotMode),
       }
     }
-  case 'RESTART_SESSION': {
-  const session = state.session
 
-  if (!session) {
-    return state
-  }
+    case 'RESTART_SESSION': {
+      const session = state.session
+      if (!session) return state
 
-  const microgame = state.isDevSession
-  ? session.microgame
-  : getNextMicrogame(session.difficulty, [])
-  return {
-    ...state,
-    screen: 'session',
-    overlay: null,
-    session: {
-      ...session,
-      id: Math.random().toString(36).slice(2),
-      round: 1,
-      phase: 'intro',
-      microgame,
-      score: 0,
-      roundsPlayed: 0,
-      streak: 0,
-      bestStreak: 0,
-      robot: session.mode === 'solo' ? RULES.solo.startDistance : 0,
-      scores: { 1: 0, 2: 0 },
-      roundResults: {},
-      acknowledged: {},
-      lastRound: null,
-      winner: null,
-      isOver: false,
-      history: [microgame.id],
-    },
-  }
-}
-        case 'START_DEV_SESSION': {
+      const microgame = state.isDevSession
+        ? session.microgame
+        : getNextMicrogame(session.difficulty, [])
+
+      return {
+        ...state,
+        screen: 'session',
+        overlay: null,
+        session: freshSession(session.mode, session.difficulty, session.robotMode, microgame),
+      }
+    }
+
+    case 'START_DEV_SESSION':
       return {
         ...state,
         screen: 'session',
@@ -231,103 +246,178 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           action.family,
         ),
       }
-    }
 
-    case 'SET_PHASE':
+    case 'SET_PHASE': {
       if (!state.session) return state
-      return { ...state, session: { ...state.session, phase: action.phase } }
 
-    case 'RESOLVE_ROUND': {
-      if (!state.session || state.session.phase !== 'playing') return state
-      if (state.session.mode === 'solo') {
-        return { ...state, session: resolveRound(state.session, action.result) }
-      }
-      const player = action.result.player
-      if (!player || state.session.roundResults[player]) return state
-      const roundResults = { ...state.session.roundResults, [player]: action.result }
-      if (!roundResults[1] || !roundResults[2]) {
-        return { ...state, session: { ...state.session, roundResults } }
-      }
-      const p1 = roundResults[1]
-      const p2 = roundResults[2]
-      const robotBefore = state.session.robot
-      let robot = robotBefore
-      const scores = { ...state.session.scores }
-      if (p1.outcome === 'success') { robot -= RULES.versus.step; scores[1] += 1 }
-      if (p2.outcome === 'success') { robot += RULES.versus.step; scores[2] += 1 }
-      // Wrong answers do not create an additional pull; this keeps two wrong answers neutral.
-      robot = clamp(robot, -RULES.versus.max, RULES.versus.max)
-      const winner = robot <= -RULES.versus.max ? 1 : robot >= RULES.versus.max ? 2 : null
-      const primary = p1.outcome === 'failure' || p1.outcome === 'timeout' ? p1 : p2
-      const acknowledged = { 1: false, 2: false }
-      return { ...state, session: { ...state.session, phase: 'result', roundsPlayed: state.session.roundsPlayed + 1, scores, robot, roundResults, lastRound: { ...primary, robotBefore, robotAfter: robot }, winner, isOver: winner !== null } }
-    }
+      const matchStartedAt =
+        action.phase === 'playing' && state.session.matchStartedAt === null
+          ? Date.now()
+          : state.session.matchStartedAt
 
-    case 'ACKNOWLEDGE_RESULT': {
-      const session = state.session
-      if (!session || session.phase !== 'result') return state
-      const acknowledged = { ...session.acknowledged, [action.player]: true }
-      const results = session.roundResults
-      const needs = session.mode === 'solo'
-        ? [1] as const
-        : ([1, 2] as const)
-      const done = needs.every((p) => acknowledged[p])
-
-if (!done) {
-  return {
-    ...state,
-    session: {
-      ...session,
-      acknowledged,
-    },
-  }
-}
-
-if (session.isOver) {
-  return {
-    ...state,
-    session: {
-      ...session,
-      acknowledged,
-    },
-    screen: 'gameover',
-    overlay: null,
-  }
-}
-      const microgame = getNextMicrogame(session.difficulty, session.history)
       return {
         ...state,
-        screen: 'session',
-        overlay: null,
         session: {
-          ...session,
-          round: session.round + 1,
-          phase: 'intro',
-          microgame,
-          lastRound: null,
-          roundResults: {},
-          acknowledged: {},
-          history: [...session.history, microgame.id],
+          ...state.session,
+          phase: action.phase,
+          matchStartedAt,
         },
       }
     }
+    
+
+    case 'RESOLVE_ROUND': {
+  const session = state.session
+  if (!session || session.phase !== 'playing') return state
+
+  if (session.mode === 'solo') {
+    return { ...state, session: resolveSoloRound(session, action.result) }
+  }
+
+  const player = action.result.player
+  if (!player || session.roundResults[player]) return state
+
+  const roundResults = {
+    ...session.roundResults,
+    [player]: action.result,
+  }
+
+  // Both players must answer before the round can end.
+  if (!roundResults[1] || !roundResults[2]) {
+    return {
+      ...state,
+      session: {
+        ...session,
+        roundResults,
+      },
+    }
+  }
+  
+
+  // Both players have answered. Award the round to the player
+  // who got the correct answer. If both are correct, neither
+  // gets an advantage from answering first.
+  const p1 = roundResults[1]
+  const p2 = roundResults[2]
+
+  const roundWinner =
+    p1.outcome === 'success' && p2.outcome !== 'success'
+      ? 1
+      : p2.outcome === 'success' && p1.outcome !== 'success'
+        ? 2
+        : null
+if (roundWinner === 1) {
+  fetch('http://127.0.0.1:5001/robot/player1/forward', {
+    method: 'POST',
+  })
+
+  fetch('http://127.0.0.1:5001/robot/player2/backward', {
+    method: 'POST',
+  })
+}
+
+if (roundWinner === 2) {
+  fetch('http://127.0.0.1:5001/robot/player2/forward', {
+    method: 'POST',
+  })
+
+  fetch('http://127.0.0.1:5001/robot/player1/backward', {
+    method: 'POST',
+  })
+}
+  return {
+    ...state,
+    session: finishVersusRound(
+      session,
+      roundResults,
+      roundWinner,
+    ),
+  }
+}
+
+    case 'ACKNOWLEDGE_RESULT': {
+  const session = state.session
+  if (!session) return state
+
+  if (session.phase !== 'result') return state
+
+  if (session.isOver) {
+    return {
+      ...state,
+      screen: 'gameover',
+      overlay: null,
+      session: {
+        ...session,
+        acknowledged: {
+          ...session.acknowledged,
+          [action.player]: true,
+        },
+      },
+    }
+  }
+
+  if (session.mode === 'solo') {
+    return {
+      ...state,
+      overlay: null,
+      session: advanceToNextRound(session),
+    }
+  }
+
+  const acknowledged = {
+    ...session.acknowledged,
+    [action.player]: true,
+  }
+
+  if (!acknowledged[1] || !acknowledged[2]) {
+    return {
+      ...state,
+      overlay: null,
+      session: {
+        ...session,
+        acknowledged,
+      },
+    }
+  }
+
+  return {
+    ...state,
+    overlay: null,
+    session: {
+      ...advanceToNextRound(session),
+      previousRound: {
+        results: session.roundResults,
+        roundWinner: session.roundWinner,
+      },
+      acknowledged,
+    },
+  }
+}
 
     case 'NEXT_ROUND': {
       const session = state.session
       if (!session) return state
       if (session.isOver) return { ...state, screen: 'gameover', overlay: null }
-      const microgame = getNextMicrogame(session.difficulty, session.history)
+      return { ...state, session: advanceToNextRound(session) }
+    }
+
+    case 'MATCH_TIMEOUT': {
+      const session = state.session
+      if (!session || session.mode !== 'versus' || session.isOver) return state
+
+      const p1 = session.scores[1]
+      const p2 = session.scores[2]
+      const winner = p1 > p2 ? 1 : p2 > p1 ? 2 : null
+
       return {
         ...state,
+        screen: 'gameover',
+        overlay: null,
         session: {
           ...session,
-          round: session.round + 1,
-          phase: 'intro',
-          microgame,
-          lastRound: null,
-          roundResults: {},
-          acknowledged: {},
-          history: [...session.history, microgame.id],
+          phase: 'result',
+          winner,
+          isOver: true,
         },
       }
     }
@@ -339,23 +429,13 @@ if (session.isOver) {
       return { ...state, overlay: null }
 
     case 'SET_DEV_CONTROLLER_READY':
-  return {
-    ...state,
-    devControllerReady: action.value,
-  }
+      return { ...state, devControllerReady: action.value }
 
-    case 'QUIT_TO_MENU': {
-  if (state.isDevSession) {
-    return {
-      ...state,
-      screen: 'dev',
-      overlay: null,
-      session: null,
-    }
-  }
-
-  return { ...initialGameState }
-}
+    case 'QUIT_TO_MENU':
+      if (state.isDevSession) {
+        return { ...state, screen: 'dev', overlay: null, session: null }
+      }
+      return { ...initialGameState }
 
     default:
       return state

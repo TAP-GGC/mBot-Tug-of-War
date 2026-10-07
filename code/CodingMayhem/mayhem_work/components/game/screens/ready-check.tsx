@@ -13,7 +13,7 @@ import {
   isControllerAssigned,
   unassignControllerFromPlayer,
 } from '@/lib/game/input'
-import { checkRobotConnection } from '@/lib/game/robot-connection'
+import { checkRobotConnections } from '@/lib/game/robot-connection'
 import { ArcadeButton } from '../arcade-button'
 import { ScreenHeader } from '../screen-header'
 import { useGameInput } from '@/lib/game/input'
@@ -69,6 +69,7 @@ function Status({
 }
 
 export function ReadyCheck() {
+  
   const { state, dispatch } = useGame()
   const versus = state.mode === 'versus'
 
@@ -82,9 +83,12 @@ export function ReadyCheck() {
     2: getPlayerController(2),
   })
 
-  const [robotReady, setRobotReady] = useState(false)
-  const [checkingRobot, setCheckingRobot] = useState(true)
-
+  const [robotStatus, setRobotStatus] = useState({
+  player1: false,
+  player2: false,
+    })
+    const [checkingRobot, setCheckingRobot] = useState(true)
+  
   /*
    * TRUE  = Physical mBot required
    * FALSE = Virtual robot mode
@@ -154,15 +158,18 @@ export function ReadyCheck() {
     }, 2000)
 
     try {
-      const ok = await checkRobotConnection(controller.signal)
+      const status = await checkRobotConnections(controller.signal)
 
       if (!cancelled) {
-        setRobotReady(ok)
+        setRobotStatus(status)
         setCheckingRobot(false)
       }
     } catch {
       if (!cancelled) {
-        setRobotReady(false)
+        setRobotStatus({
+          player1: false,
+          player2: false,
+        })
         setCheckingRobot(false)
       }
     } finally {
@@ -254,18 +261,18 @@ export function ReadyCheck() {
       const p2 = getPlayerController(2)
 
       if (
-        p1 !== null &&
-        !connectedIndexes.has(p1)
-      ) {
-        unassignControllerFromPlayer(1)
-      }
+  p1 !== null &&
+  !connectedIndexes.has(p1)
+) {
+  // Keep Player 1's identity locked for the match.
+}
 
-      if (
-        p2 !== null &&
-        !connectedIndexes.has(p2)
-      ) {
-        unassignControllerFromPlayer(2)
-      }
+if (
+  p2 !== null &&
+  !connectedIndexes.has(p2)
+) {
+  // Keep Player 2's identity locked for the match.
+}
 
       /*
        * Keep React state synchronized with
@@ -311,7 +318,8 @@ export function ReadyCheck() {
    * selected Physical mBot mode.
    */
   const robotRequirementMet =
-    !usePhysicalRobot || robotReady
+  !usePhysicalRobot ||
+  (robotStatus.player1 && (!versus || robotStatus.player2))
 
   const allReady =
     p1Ready &&
@@ -482,24 +490,34 @@ export function ReadyCheck() {
 
         {/* mBOT STATUS */}
         <Status
-          ok={
-            usePhysicalRobot
-              ? robotReady
-              : true
-          }
-          label="mBot"
-          detail={
-            usePhysicalRobot
-              ? checkingRobot
-                ? 'Checking the robot server and Bluetooth connection…'
-                : robotReady
-                  ? 'mBot responded to a safe stop test.'
-                  : 'mBot is required for Physical mode.'
-              : robotReady
-                ? 'Optional — the game will run in Virtual Robot mode.'
-                : 'Not connected — Virtual Robot mode does not require it.'
-          }
-        />
+  ok={usePhysicalRobot ? robotStatus.player1 : true}
+  label="mBot — Player 1"
+  detail={
+    usePhysicalRobot
+      ? checkingRobot
+        ? 'Checking Player 1 mBot connection…'
+        : robotStatus.player1
+          ? 'Player 1 mBot is connected and ready.'
+          : 'Player 1 mBot is required for Physical mode.'
+      : 'Optional — Virtual Robot mode is enabled.'
+  }
+/>
+
+            {versus && (
+              <Status
+                ok={usePhysicalRobot ? robotStatus.player2 : true}
+                label="mBot — Player 2"
+                detail={
+                  usePhysicalRobot
+                    ? checkingRobot
+                      ? 'Checking Player 2 mBot connection…'
+                      : robotStatus.player2
+                        ? 'Player 2 mBot is connected and ready.'
+                        : 'Player 2 mBot is required for Physical mode.'
+                    : 'Optional — Virtual Robot mode is enabled.'
+                }
+              />
+            )}
 
       </div>
 

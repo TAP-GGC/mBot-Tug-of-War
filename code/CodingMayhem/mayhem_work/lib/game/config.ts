@@ -7,9 +7,13 @@ export const RULES = {
     pull: 20,
   },
   versus: {
+    /** Robot tug distance per round won (visual only; the winner is decided by score). */
     step: 25,
-    max: 100,
+    max: 250,
+    /** First player to this many round wins takes the match. */
+    winScore: 10,
   },
+  matchDurationMs: 10 * 60 * 1000,
   introMs: 3200,
   countdownStepMs: 700,
   resultMs: 4500,

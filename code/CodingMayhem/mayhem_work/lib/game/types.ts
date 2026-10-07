@@ -94,6 +94,7 @@ export type SessionPhase = 'intro' | 'countdown' | 'playing' | 'result'
 export interface SessionState {
   /** Changes on every new/restarted session so timers remount. */
   id: string
+  matchStartedAt: number | null
   mode: GameMode
   difficulty: Difficulty
   round: number
@@ -110,6 +111,17 @@ export interface SessionState {
   scores: Record<PlayerId, number>
   lastRound: ResolvedRound | null
   roundResults: Partial<Record<PlayerId, RoundResult>>
+  /** Versus: player who won the current/last round (first correct answer). */
+  roundWinner: PlayerId | null
+  /**
+   * Versus: the previous round's results, kept after the first player
+   * continues so the other player can still read theirs during the next intro.
+   */
+  previousRound: {
+    results: Partial<Record<PlayerId, RoundResult>>
+    roundWinner: PlayerId | null
+  } | null
+  /** Which players have acknowledged the latest round result. Tracked per player. */
   acknowledged: Partial<Record<PlayerId, boolean>>
   winner: PlayerId | null
   isOver: boolean

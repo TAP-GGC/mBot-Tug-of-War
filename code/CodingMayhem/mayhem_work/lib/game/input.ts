@@ -1,7 +1,36 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import {
+  createContext,
+  createElement,
+  useContext,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from 'react'
 import type { GameInput, PlayerId } from './types'
+
+/**
+ * In versus split-screen, each half mounts its own microgame instance and every
+ * instance receives every input event. Wrapping a half in a PlayerInputScope
+ * makes useGameInput deliver only that player's events to it, so a microgame
+ * can never act on the other player's input.
+ */
+const PlayerInputScopeContext = createContext<PlayerId | null>(null)
+
+export function PlayerInputScope({
+  player,
+  children,
+}: {
+  player: PlayerId
+  children: ReactNode
+}) {
+  return createElement(
+    PlayerInputScopeContext.Provider,
+    { value: player },
+    children,
+  )
+}
 
 export interface GameInputEvent {
   input: GameInput
@@ -138,20 +167,40 @@ let playerAssignments: Record<PlayerId, number | null> = {
   2: null,
 }
 
+/** Gamepad.id of each player's controller, used to recognise it on reconnect. */
+let playerPadIds: Record<PlayerId, string | null> = {
+  1: null,
+  2: null,
+}
+
 /**
  * Assign a connected controller to a player.
+ *
+ * A controller can only ever belong to one player, so any other slot holding
+ * the same index is released first.
  */
 export function assignControllerToPlayer(
   player: PlayerId,
   gamepadIndex: number
 ) {
+  const other: PlayerId = player === 1 ? 2 : 1
+
+  if (playerAssignments[other] === gamepadIndex) {
+    playerAssignments[other] = null
+    playerPadIds[other] = null
+  }
+
   playerAssignments[player] = gamepadIndex
+  playerPadIds[player] =
+    getConnectedGamepads().find((pad) => pad.index === gamepadIndex)?.id ??
+    null
 }
 
 export function unassignControllerFromPlayer(
   player: PlayerId
 ) {
   playerAssignments[player] = null
+  playerPadIds[player] = null
 }
 
 /**
@@ -163,6 +212,54 @@ export function clearControllerAssignments() {
   playerAssignments = {
     1: null,
     2: null,
+  }
+  playerPadIds = {
+    1: null,
+    2: null,
+  }
+}
+
+/**
+ * Re-bind reconnected controllers to the player they belonged to.
+ *
+ * A player whose assigned controller is no longer connected keeps their slot
+ * (it is never handed to the other player). When an unassigned controller
+ * appears while a slot is orphaned, it takes that orphaned slot — preferring
+ * the slot whose original controller had the same Gamepad.id. The browser may
+ * hand a reconnected pad a different index, so the index alone is not enough.
+ */
+export function reconcileControllerAssignments(
+  pads: Gamepad[] = getConnectedGamepads(),
+) {
+  const connected = new Set(pads.map((pad) => pad.index))
+
+  const orphaned = ([1, 2] as const).filter(
+    (player) =>
+      playerAssignments[player] !== null &&
+      !connected.has(playerAssignments[player] as number),
+  )
+
+  if (orphaned.length === 0) return
+
+  const unassigned = pads.filter(
+    (pad) => !isControllerAssigned(pad.index),
+  )
+
+  for (const pad of unassigned) {
+    const remaining = orphaned.filter(
+      (player) =>
+        playerAssignments[player] !== null &&
+        !connected.has(playerAssignments[player] as number),
+    )
+
+    if (remaining.length === 0) return
+
+    const target =
+      remaining.find((player) => playerPadIds[player] === pad.id) ??
+      remaining[0]
+
+    playerAssignments[target] = pad.index
+    playerPadIds[target] = pad.id
   }
 }
 
@@ -293,12 +390,14 @@ export function useGamepadInput(
     const tick = () => {
       const pads = getConnectedGamepads()
 
+      reconcileControllerAssignments(pads)
+
       pads.forEach((pad) => {
         let player = getPlayerForController(pad.index)
 
         if (!player && allowUnassignedPlayerOne) {
           if (playerAssignments[1] === null) {
-            playerAssignments[1] = pad.index
+            assignControllerToPlayer(1, pad.index)
             player = 1
           }
         }
@@ -436,12 +535,17 @@ export function useGameInput(
   handler: (event: GameInputEvent) => void,
   enabled = true
 ) {
+  const scopedPlayer = useContext(PlayerInputScopeContext)
+
   const handlerRef =
     useRef(handler)
 
   useEffect(() => {
-    handlerRef.current = handler
-  }, [handler])
+    handlerRef.current = (event: GameInputEvent) => {
+      if (scopedPlayer !== null && event.player !== scopedPlayer) return
+      handler(event)
+    }
+  }, [handler, scopedPlayer])
 
   useEffect(() => {
     if (!enabled) return
