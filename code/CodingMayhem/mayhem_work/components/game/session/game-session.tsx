@@ -1,6 +1,9 @@
 'use client'
 import { Check, HelpCircle } from 'lucide-react'
-import { moveRobot } from '@/lib/game/robot-control'
+import {
+  checkRobotCollision,
+  moveRobot,
+} from '@/lib/game/robot-control'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { RULES } from '@/lib/game/config'
@@ -490,15 +493,51 @@ export function GameSession() {
     }
 
     // VERSUS MODE
-    // Winner moves forward; loser moves backward.
+    // Winner moves forward; 
+    // VERSUS MODE
+    // Winner moves forward. Loser stays where they are.
     if (session.roundWinner === 1) {
       void moveRobot(1, 'forward')
-      void moveRobot(2, 'backward')
     } else if (session.roundWinner === 2) {
       void moveRobot(2, 'forward')
-      void moveRobot(1, 'backward')
     }
   }, [session])
+
+    useEffect(() => {
+    if (!session) return
+    if (session.robotMode !== 'physical') return
+    if (session.mode !== 'versus') return
+    if (session.isOver) return
+    
+
+    let cancelled = false
+
+    const checkCollision = async () => {
+      try {
+        const result = await checkRobotCollision()
+
+        if (cancelled) return
+
+        if (result.collision && result.winner !== null) {
+          dispatch({
+            type: 'ROBOT_COLLISION',
+            winner: result.winner,
+          })
+        }
+      } catch (error) {
+        console.error('Robot collision check failed:', error)
+      }
+    }
+
+    const interval = window.setInterval(checkCollision, 200)
+
+    return () => {
+      cancelled = true
+      window.clearInterval(interval)
+    }
+  }, [session, dispatch])
+
+
 
   useGameInput(
     (event) => {

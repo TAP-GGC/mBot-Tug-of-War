@@ -1,6 +1,7 @@
 import { RULES } from './config'
 import { getNextMicrogame } from './microgame-source'
 import { generateMicrogame } from './challenges'
+import { setRobotColor } from './robot-connection'
 import type {
   Difficulty,
   GameMode,
@@ -14,6 +15,7 @@ import type {
   SessionState,
   PlayerId,
 } from './types'
+
 
 export type GameAction =
   | { type: 'GO_TO'; screen: Screen }
@@ -35,6 +37,7 @@ export type GameAction =
   | { type: 'RESOLVE_ROUND'; result: RoundResult }
   | { type: 'NEXT_ROUND' }
   | { type: 'MATCH_TIMEOUT' }
+  | { type: 'ROBOT_COLLISION'; winner: PlayerId }
   | { type: 'OPEN_OVERLAY'; overlay: Exclude<Overlay, null> }
   | { type: 'CLOSE_OVERLAY' }
   | { type: 'QUIT_TO_MENU' }
@@ -80,6 +83,7 @@ function freshSession(
     acknowledged: {},
     lastRound: null,
     winner: null,
+    pendingRobotWinner: null,
     isOver: false,
     history: [microgame.id],
     robotMode,
@@ -188,6 +192,7 @@ function advanceToNextRound(session: SessionState): SessionState {
     lastRound: null,
     roundResults: {},
     roundWinner: null,
+    pendingRobotWinner: null,
     history: [...session.history, microgame.id],
   }
 }
@@ -207,8 +212,13 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return { ...state, robotMode: action.robotMode }
 
     case 'START_SESSION': {
+      
       if (!state.mode) return { ...state, screen: 'mode' }
       if (!state.difficulty) return { ...state, screen: 'difficulty' }
+      if (state.robotMode === 'physical') {
+        setRobotColor(1, 'red')
+        setRobotColor(2, 'blue')
+      }
       return {
         ...state,
         screen: 'session',
@@ -217,22 +227,31 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       }
     }
 
-    case 'RESTART_SESSION': {
-      const session = state.session
-      if (!session) return state
+   case 'RESTART_SESSION': {
+  const session = state.session
+  if (!session) return state
 
-      const microgame = state.isDevSession
-        ? session.microgame
-        : getNextMicrogame(session.difficulty, [])
+  if (state.robotMode === 'physical') {
+    setRobotColor(1, 'red')
+    setRobotColor(2, 'blue')
+  }
 
-      return {
-        ...state,
-        screen: 'session',
-        overlay: null,
-        session: freshSession(session.mode, session.difficulty, session.robotMode, microgame),
-      }
-    }
+  const microgame = state.isDevSession
+    ? session.microgame
+    : getNextMicrogame(session.difficulty, [])
 
+  return {
+    ...state,
+    screen: 'session',
+    overlay: null,
+    session: freshSession(
+      session.mode,
+      session.difficulty,
+      session.robotMode,
+      microgame,
+    ),
+  }
+}
     case 'START_DEV_SESSION':
       return {
         ...state,
@@ -266,15 +285,20 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
     
 
-    case 'RESOLVE_ROUND': {
+case 'RESOLVE_ROUND': {
   const session = state.session
+
   if (!session || session.phase !== 'playing') return state
 
   if (session.mode === 'solo') {
-    return { ...state, session: resolveSoloRound(session, action.result) }
+    return {
+      ...state,
+      session: resolveSoloRound(session, action.result),
+    }
   }
 
   const player = action.result.player
+
   if (!player || session.roundResults[player]) return state
 
   const roundResults = {
@@ -282,56 +306,33 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     [player]: action.result,
   }
 
-  // Both players must answer before the round can end.
-  if (!roundResults[1] || !roundResults[2]) {
+  // The first correct answer wins the round.
+  // Do NOT end the round yet — the other player still gets to answer.
+  const roundWinner =
+    session.roundWinner ??
+    (action.result.outcome === 'success' ? player : null)
+
+  const bothPlayersFinished =
+    Boolean(roundResults[1]) && Boolean(roundResults[2])
+
+  if (bothPlayersFinished) {
     return {
       ...state,
-      session: {
-        ...session,
+      session: finishVersusRound(
+        session,
         roundResults,
-      },
+        roundWinner,
+      ),
     }
   }
-  
 
-  // Both players have answered. Award the round to the player
-  // who got the correct answer. If both are correct, neither
-  // gets an advantage from answering first.
-  const p1 = roundResults[1]
-  const p2 = roundResults[2]
-
-  const roundWinner =
-    p1.outcome === 'success' && p2.outcome !== 'success'
-      ? 1
-      : p2.outcome === 'success' && p1.outcome !== 'success'
-        ? 2
-        : null
-if (roundWinner === 1) {
-  fetch('http://127.0.0.1:5001/robot/player1/forward', {
-    method: 'POST',
-  })
-
-  fetch('http://127.0.0.1:5001/robot/player2/backward', {
-    method: 'POST',
-  })
-}
-
-if (roundWinner === 2) {
-  fetch('http://127.0.0.1:5001/robot/player2/forward', {
-    method: 'POST',
-  })
-
-  fetch('http://127.0.0.1:5001/robot/player1/backward', {
-    method: 'POST',
-  })
-}
   return {
     ...state,
-    session: finishVersusRound(
-      session,
+    session: {
+      ...session,
       roundResults,
       roundWinner,
-    ),
+    },
   }
 }
 
@@ -380,18 +381,33 @@ if (roundWinner === 2) {
     }
   }
 
+  if (session.pendingRobotWinner !== null) {
   return {
     ...state,
+    screen: 'gameover',
     overlay: null,
     session: {
-      ...advanceToNextRound(session),
-      previousRound: {
-        results: session.roundResults,
-        roundWinner: session.roundWinner,
-      },
+      ...session,
       acknowledged,
+      winner: session.pendingRobotWinner,
+      pendingRobotWinner: null,
+      isOver: true,
     },
   }
+}
+
+return {
+  ...state,
+  overlay: null,
+  session: {
+    ...advanceToNextRound(session),
+    previousRound: {
+      results: session.roundResults,
+      roundWinner: session.roundWinner,
+    },
+    acknowledged,
+  },
+}
 }
 
     case 'NEXT_ROUND': {
@@ -421,7 +437,20 @@ if (roundWinner === 2) {
         },
       }
     }
+case 'ROBOT_COLLISION': {
+  const session = state.session
+  if (!session || session.mode !== 'versus' || session.isOver) return state
 
+  if (session.pendingRobotWinner !== null) return state
+
+  return {
+    ...state,
+    session: {
+      ...session,
+      pendingRobotWinner: action.winner,
+    },
+  }
+}
     case 'OPEN_OVERLAY':
       return { ...state, overlay: action.overlay }
 
@@ -431,11 +460,18 @@ if (roundWinner === 2) {
     case 'SET_DEV_CONTROLLER_READY':
       return { ...state, devControllerReady: action.value }
 
-    case 'QUIT_TO_MENU':
+    case 'QUIT_TO_MENU': {
       if (state.isDevSession) {
         return { ...state, screen: 'dev', overlay: null, session: null }
       }
+
+      if (state.robotMode === 'physical') {
+        setRobotColor(1, 'off')
+        setRobotColor(2, 'off')
+      }
+
       return { ...initialGameState }
+    }
 
     default:
       return state

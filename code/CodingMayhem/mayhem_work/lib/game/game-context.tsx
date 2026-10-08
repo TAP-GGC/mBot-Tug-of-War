@@ -27,10 +27,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
   useControllerCursor()
 
   useGamepadInput(
-    state.screen !== 'gameover',
+    true,
     state.screen !== 'ready',
   )
-
   const value = useMemo(
     () => ({
       state,

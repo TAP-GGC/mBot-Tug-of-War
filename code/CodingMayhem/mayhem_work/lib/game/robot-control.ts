@@ -16,7 +16,7 @@ export async function getRobotStatus() {
 
 export async function moveRobot(
   player: 1 | 2,
-  direction: 'forward' | 'backward',
+  direction: 'forward'
 ) {
   const response = await fetch(
     `${ROBOT_SERVER}/robot/player${player}/${direction}`,
@@ -51,5 +51,45 @@ export async function checkRobotCollision() {
     throw new Error('Collision check failed')
   }
 
-  return response.json() as Promise<{ collision: boolean }>
+  return response.json() as Promise<{
+  collision: boolean
+  winner: 1 | 2 | null
+  active: boolean
+}>
+}
+
+export async function resetRobotRace() {
+  const response = await fetch(
+    `${ROBOT_SERVER}/robot/race/reset`,
+    {
+      method: 'POST',
+    },
+  )
+
+  if (!response.ok) {
+    throw new Error('Robot race reset failed')
+  }
+
+  return response.json()
+}
+
+export async function setRobotRaceWinner(winner: 1 | 2) {
+  const response = await fetch(
+    `${ROBOT_SERVER}/robot/race/winner`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        winner,
+      }),
+    },
+  )
+
+  if (!response.ok) {
+    throw new Error('Robot winner LED update failed')
+  }
+
+  return response.json()
 }

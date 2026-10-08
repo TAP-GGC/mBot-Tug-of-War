@@ -1,12 +1,22 @@
 'use client'
 
+
+
 import { Crown, Home, RotateCcw } from 'lucide-react'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import type { PlayerId } from '@/lib/game/types'
+import {
+  resetRobotRace,
+  setRobotRaceWinner,
+  stopRobot,
+} from '@/lib/game/robot-control'
 import { useGame } from '@/lib/game/game-context'
 import { useGameInput } from '@/lib/game/input'
 import { ArcadeButton } from '../arcade-button'
 import { DifficultyBadge } from '../difficulty-badge'
 import { RobotSprite } from '../robot-sprite'
+
+
 
 function StatCard({
   label,
@@ -37,40 +47,133 @@ export function GameOverScreen() {
   const { state, dispatch } = useGame()
   const session = state.session
 
-  const [selected, setSelected] = useState(0)
+  const [selected, setSelected] = useState<Record<PlayerId, number>>({
+  1: 0,
+  2: 0,
+})
+  const [timeLeft, setTimeLeft] = useState(15)
+  const [playerChoices, setPlayerChoices] = useState<{
+    1: number | null
+    2: number | null
+  }>({
+    1: null,
+    2: null,
+  })
 
   const options = ['play-again', 'main-menu'] as const
 
   useEffect(() => {
-    setSelected(0)
-  }, [])
+  if (state.robotMode !== 'physical') return
+  if (session?.mode !== 'versus') return
+  if (session.winner === null) return
 
-   useGameInput(
-    (event) => {
-      if (event.player !== 1) return
+  const finishRace = async () => {
+    try {
+      await stopRobot()
+      await setRobotRaceWinner(session.winner as 1 | 2)
+    } catch (error) {
+      console.error('Robot race finish failed:', error)
+    }
+  }
 
-      if (event.input === 'left') {
-        setSelected(0)
-        return
-      }
+  void finishRace()
+}, [state.robotMode, session?.mode, session?.winner])
 
-      if (event.input === 'right') {
-        setSelected(1)
-        return
-      }
+ useEffect(() => {
+  setSelected({
+  1: 0,
+  2: 0,
+})
+  setPlayerChoices({
+    1: null,
+    2: null,
+  })
+}, [])
 
-      if (event.input === 'cross') {
-        const choice = options[selected]
+useEffect(() => {
+  if (playerChoices[1] !== null && playerChoices[1] === playerChoices[2]) {
+    return
+  }
 
-        if (choice === 'play-again') {
-          dispatch({ type: 'RESTART_SESSION' })
-        } else {
-          dispatch({ type: 'QUIT_TO_MENU' })
+  setTimeLeft(15)
+
+  const interval = window.setInterval(() => {
+    setTimeLeft((current) => Math.max(current - 1, 0))
+  }, 1000)
+
+  return () => {
+    window.clearInterval(interval)
+  }
+}, [playerChoices])
+
+useEffect(() => {
+  if (timeLeft > 0) return
+
+  dispatch({ type: 'QUIT_TO_MENU' })
+}, [timeLeft, dispatch])
+
+useGameInput((event) => {
+  const player = event.player
+
+  if (event.input === 'up') {
+  if (playerChoices[player] !== null) return
+
+  setSelected((current) => ({
+    ...current,
+    [player]: 0,
+  }))
+  return
+}
+if (event.input === 'down') {
+  if (playerChoices[player] !== null) return
+
+  setSelected((current) => ({
+    ...current,
+    [player]: 1,
+  }))
+  return
+}
+
+  if (event.input === 'cross') {
+  setPlayerChoices((current) => ({
+    ...current,
+    [player]:
+      current[player] === selected[player]
+        ? null
+        : selected[player],
+  }))
+}
+})
+useEffect(() => {
+  const player1Choice = playerChoices[1]
+  const player2Choice = playerChoices[2]
+
+  if (
+    player1Choice === null ||
+    player2Choice === null ||
+    player1Choice !== player2Choice
+  ) {
+    return
+  }
+
+  if (player1Choice === 0) {
+    const restart = async () => {
+      if (state.robotMode === 'physical') {
+        try {
+          await resetRobotRace()
+        } catch (error) {
+          console.error('Robot race reset failed:', error)
         }
       }
-    },
-    true,
-  )
+
+      dispatch({ type: 'RESTART_SESSION' })
+    }
+
+    void restart()
+  } else {
+    dispatch({ type: 'QUIT_TO_MENU' })
+  }
+}, [playerChoices, state.robotMode, dispatch])
 
   if (!session) return null
 
@@ -86,7 +189,7 @@ export function GameOverScreen() {
 
   return (
     <div className="relative z-10 flex h-[100dvh] w-full items-center justify-center overflow-hidden px-6 py-5 text-center">
-      <div className="flex w-full max-w-5xl flex-col items-center">
+      <div className="flex w-full max-w-5xl flex-col items-center animate-in fade-in zoom-in-95 duration-700">
 
         {/* ROBOT / CROWN */}
         <div className="mb-2">
@@ -109,24 +212,31 @@ export function GameOverScreen() {
         </div>
 
         {/* TITLE */}
-        <h1
-          className="font-display text-glow text-6xl uppercase leading-none animate-stamp md:text-7xl"
-          style={
-            {
-              color: headlineColor,
-              '--glow-color': headlineColor,
-            } as CSSProperties
-          }
-        >
-          {isSolo ? 'Game Over' : `Player ${winner ?? 1} Wins`}
-        </h1>
+        <div className="flex flex-col items-center">
+  <p
+    className="mb-2 font-display text-sm uppercase tracking-[0.35em] text-muted-foreground"
+  >
+    Match Complete
+  </p>
 
-        <p className="mt-2 font-display text-lg uppercase text-foreground">
-          {isSolo
-            ? 'The mBot got you!'
-            : 'The mBot has been pulled across the line!'}
-        </p>
+  <h1
+    className="font-display text-glow text-6xl uppercase leading-none animate-stamp md:text-8xl"
+    style={
+      {
+        color: headlineColor,
+        '--glow-color': headlineColor,
+      } as CSSProperties
+    }
+  >
+    {isSolo ? 'Game Over' : `Player ${winner ?? 1} Wins`}
+  </h1>
 
+  <p className="mt-3 max-w-xl font-display text-base uppercase tracking-wider text-foreground md:text-lg">
+    {isSolo
+      ? 'The mBot got you!'
+      : 'The mBot has been pulled across the line!'}
+  </p>
+</div>
         {/* STATS */}
         <div className="mt-6 flex items-stretch justify-center gap-3">
           {isSolo ? (
@@ -153,28 +263,53 @@ export function GameOverScreen() {
               </StatCard>
             </>
           ) : (
-            <>
-              <StatCard
-                label="Player 1"
-                color="var(--primary)"
-              >
-                {session.scores[1]}
-              </StatCard>
+            <div className="flex items-center gap-5">
+  <div
+    className={`arcade-panel min-w-40 rounded-2xl border-2 px-8 py-4 transition-all ${
+      winner === 1
+        ? 'border-primary bg-primary/10 shadow-[0_0_25px_var(--primary)] scale-105'
+        : 'border-secondary/40 opacity-70'
+    }`}
+  >
+    <p className="font-display text-xs uppercase tracking-[0.2em] text-primary">
+      Player 1
+    </p>
 
-              <StatCard
-                label="Player 2"
-                color="var(--secondary)"
-              >
-                {session.scores[2]}
-              </StatCard>
+    <p className="mt-1 font-display text-5xl tabular-nums text-primary">
+      {session.scores[1]}
+    </p>
+  </div>
 
-              <StatCard
-                label="Rounds"
-                color="var(--accent)"
-              >
-                {session.roundsPlayed}
-              </StatCard>
-            </>
+  <div className="flex flex-col items-center">
+    <span className="font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">
+      Final Score
+    </span>
+
+    <span className="mt-1 font-display text-2xl text-accent">
+      VS
+    </span>
+
+    <span className="mt-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+      {session.roundsPlayed} rounds
+    </span>
+  </div>
+
+  <div
+    className={`arcade-panel min-w-40 rounded-2xl border-2 px-8 py-4 transition-all ${
+      winner === 2
+        ? 'border-secondary bg-secondary/10 shadow-[0_0_25px_var(--secondary)] scale-105'
+        : 'border-primary/40 opacity-70'
+    }`}
+  >
+    <p className="font-display text-xs uppercase tracking-[0.2em] text-secondary">
+      Player 2
+    </p>
+
+    <p className="mt-1 font-display text-5xl tabular-nums text-secondary">
+      {session.scores[2]}
+    </p>
+  </div>
+</div>
           )}
         </div>
 
@@ -182,42 +317,128 @@ export function GameOverScreen() {
         <div className="mt-4">
           <DifficultyBadge difficulty={session.difficulty} />
         </div>
+        <div className="mt-6 w-full max-w-3xl">
+  <p className="mb-3 text-center font-display text-sm uppercase tracking-[0.3em] text-muted-foreground">
+    What&apos;s Next?
+  </p>
 
-        {/* ACTIONS */}
-        <div className="mt-6 flex gap-4">
-          <ArcadeButton
-            size="lg"
-            tone="accent"
-            className={
-              selected === 0
-                ? 'scale-105 ring-4 ring-accent/50'
-                : 'opacity-75'
-            }
-            onClick={() => dispatch({ type: 'RESTART_SESSION' })}
-          >
-            <RotateCcw className="size-5" aria-hidden="true" />
-            Play Again
-          </ArcadeButton>
+  <div className="grid grid-cols-2 gap-5">
+    {/* PLAYER 1 */}
+    <div className="arcade-panel rounded-2xl border border-primary/30 p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <span className="font-display text-sm uppercase tracking-wider text-primary">
+          Player 1
+        </span>
 
-          <ArcadeButton
-            size="lg"
-            tone="neutral"
-            className={
-              selected === 1
-                ? 'scale-105 ring-4 ring-primary/50'
-                : 'opacity-75'
-            }
-            onClick={() => dispatch({ type: 'QUIT_TO_MENU' })}
-          >
-            <Home className="size-5" aria-hidden="true" />
-            Main Menu
-          </ArcadeButton>
+        <span
+          className={`text-[10px] font-bold uppercase tracking-wider ${
+            playerChoices[1] !== null
+              ? 'text-success'
+              : 'text-muted-foreground'
+          }`}
+        >
+          {playerChoices[1] !== null ? '🔒 Locked In' : 'Choose'}
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div
+          className={`rounded-xl border-2 px-4 py-3 text-center font-display text-sm uppercase transition-all ${
+            selected[1] === 0
+            ? playerChoices[1] === 0
+              ? 'border-success bg-success/15 text-success scale-105 shadow-[0_0_25px_var(--success)]'
+              : 'border-accent bg-accent/15 text-accent scale-[1.03] shadow-[0_0_18px_var(--accent)]'
+            : 'border-border text-muted-foreground opacity-50'
+          }`}
+        >
+          <RotateCcw className="mx-auto mb-1 size-4" />
+          Try Again
         </div>
 
+        <div
+          className={`rounded-xl border-2 px-4 py-3 text-center font-display text-sm uppercase transition-all ${
+            selected[1] === 1
+              ? 'border-primary bg-primary/15 text-primary scale-[1.03] shadow-[0_0_18px_var(--primary)]'
+              : 'border-border text-muted-foreground opacity-50'
+          }`}
+        >
+          <Home className="mx-auto mb-1 size-4" />
+          Main Menu
+        </div>
+      </div>
+    </div>
+
+    {/* PLAYER 2 */}
+    <div className="arcade-panel rounded-2xl border border-secondary/30 p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <span className="font-display text-sm uppercase tracking-wider text-secondary">
+          Player 2
+        </span>
+
+        <span
+          className={`text-[10px] font-bold uppercase tracking-wider ${
+            playerChoices[2] !== null
+              ? 'text-success'
+              : 'text-muted-foreground'
+          }`}
+        >
+          {playerChoices[2] !== null ? '🔒 Locked In' : 'Choose'}
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div
+          className={`rounded-xl border-2 px-4 py-3 text-center font-display text-sm uppercase transition-all ${
+            selected[2] === 0
+              ? 'border-accent bg-accent/15 text-accent scale-[1.03] shadow-[0_0_18px_var(--accent)]'
+              : 'border-border text-muted-foreground opacity-50'
+          }`}
+        >
+          <RotateCcw className="mx-auto mb-1 size-4" />
+          Try Again
+        </div>
+
+        <div
+          className={`rounded-xl border-2 px-4 py-3 text-center font-display text-sm uppercase transition-all ${
+            selected[2] === 1
+              ? 'border-primary bg-primary/15 text-primary scale-[1.03] shadow-[0_0_18px_var(--primary)]'
+              : 'border-border text-muted-foreground opacity-50'
+          }`}
+        >
+          <Home className="mx-auto mb-1 size-4" />
+          Main Menu
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p className="mt-4 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+    ↑ ↓ Select &nbsp; • &nbsp; ✕ Confirm
+  </p>
+</div>
+
         {/* CONTROLLER HINT */}
-        <p className="mt-4 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-          ↑ ↓ Select &nbsp; • &nbsp; ✕ Confirm
-        </p>
+        <div className="mt-4 flex flex-col items-center gap-2">
+  <p className="font-display text-sm uppercase tracking-wider text-muted-foreground">
+    Returning to Main Menu in
+  </p>
+
+  <p
+    className="font-display text-3xl tabular-nums"
+    style={{
+      color:
+        timeLeft <= 3
+          ? 'var(--danger)'
+          : 'var(--accent)',
+    }}
+  >
+    {timeLeft}
+  </p>
+
+  <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+    ← → Select &nbsp; • &nbsp; ✕ Confirm
+  </p>
+</div>
       </div>
     </div>
   )

@@ -47,3 +47,22 @@ export async function checkRobotConnections(
     player2: Boolean(data.player2),
   }
 }
+
+export async function setRobotColor(
+  player: 1 | 2,
+  color: 'red' | 'green' | 'blue' | 'off',
+): Promise<boolean> {
+  try {
+    const response = await fetch(`${ROBOT_SERVER_URL}/robot/player${player}/color`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ color }),
+    })
+
+    return response.ok
+  } catch {
+    return false
+  }
+}

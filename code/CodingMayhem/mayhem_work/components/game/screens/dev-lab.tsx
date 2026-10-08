@@ -271,7 +271,10 @@ function useInputMode() {
     }
 
     const handleMouse = () => requestMode('pc')
-    const handleKeyboard = () => requestMode('pc')
+    const handleKeyboard = () => {
+        if (inputModeRef.current === 'pc') return
+        requestMode('pc')
+    }
     const handleController = () => requestMode('controller')
 
     window.addEventListener('mousemove', handleMouse)
@@ -420,7 +423,11 @@ const controllerOptionRefs = useRef<Record<string, HTMLButtonElement | null>>({}
 
 
 
-  const complete = results.length > 0
+ const complete =
+  effectiveMode === 'versus'
+    ? results.some((result) => result.player === 1) &&
+      results.some((result) => result.player === 2)
+    : results.length > 0
 
 
 
@@ -485,7 +492,9 @@ const controllerOptionRefs = useRef<Record<string, HTMLButtonElement | null>>({}
 
 
   useGameInput((event) => {
-    if (event.source !== 'keyboard') window.dispatchEvent(new Event('controller-input'))
+    if (event.source && event.source !== 'keyboard') {
+      window.dispatchEvent(new Event('controller-input'))
+    }
     if (inputMode !== 'controller' || event.player !== 1) return
     if (controllerStage === 'calibration') return
 

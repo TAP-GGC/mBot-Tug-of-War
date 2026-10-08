@@ -1,5 +1,5 @@
 import { GameShell } from '@/components/game/game-shell'
-import { getRobotStatus } from '@/lib/robot'
+import { getRobotStatus } from '@/lib/game/robot-control'
 
 export default function Page() {
   return <GameShell />
@@ -10,11 +10,11 @@ export default function Page() {
   onClick={async () => {
     try {
       const status = await getRobotStatus()
-      alert(
-        status.connected
-          ? '🤖 Robot connected!'
-          : 'Robot server is running, but robot is disconnected.'
-      )
+        alert(
+          status.connected
+            ? '🤖 Robot connected!'
+            : 'Robot server is running, but robot is disconnected.'
+        )
     } catch {
       alert('❌ Cannot reach robot server.')
     }
