@@ -7,13 +7,6 @@ export interface DodgePayload {
   explanation: string
 }
 
-export interface TracePayload {
-  code: string
-  steps: string[]
-  correctIndex: number
-  explanation: string
-  wrongExplanation?: string
-}
 
 export interface ChoicePayload {
   code: string
@@ -288,18 +281,6 @@ const dodgeChallenges = [
   }),
 ]
 
-const traceChallenges = [
-  () => ({
-    code: 'x = 2\nfor i in range(3):\n    x += i\nprint(x)',
-    steps: ['2', '3', '5', '5'], correctIndex: 3,
-    explanation: 'The loop adds 0, then 1, then 2. Starting at 2 gives 5.',
-  }),
-  () => ({
-    code: 'def double(n):\n    return n * 2\n\nvalue = double(4) + 1\nprint(value)',
-    steps: ['8', '9', '10', '12'], correctIndex: 1,
-    explanation: 'double(4) returns 8, then 1 is added, producing 9.',
-  }),
-]
 
 const booleanChallenges = [
   () => {
@@ -444,10 +425,11 @@ function makeBubblePayload(difficulty: Difficulty, serial = 0): BubblePayload {
   16
   const a = level === 1 ? 2 + Math.floor(Math.random() * 8) : 4 + Math.floor(Math.random() * 18)
   const b = level === 1 ? 1 + Math.floor(Math.random() * 5) : 2 + Math.floor(Math.random() * 12)
-  const mode = Math.floor(Math.random() * 3)
+  const mode = Math.floor(Math.random() * 5)
   let answer: number
   let code: string
   let explanation: string
+
   if (mode === 0) {
     answer = a + b
     code = `x = ${a}\nx = x + ${b}\nprint(x)`
@@ -456,11 +438,20 @@ function makeBubblePayload(difficulty: Difficulty, serial = 0): BubblePayload {
     answer = a + a * b
     code = `x = ${a}\nfor i in range(${b}):\n    x += ${a}\nprint(x)`
     explanation = `The loop runs ${b} times and adds ${a} each time. Starting at ${a} gives ${answer}.`
-  } else {
+  } else if (mode === 2) {
     answer = a * 2 - b
     code = `value = ${a}\nvalue *= 2\nvalue -= ${b}\nprint(value)`
     explanation = `Double ${a} to get ${a * 2}, then subtract ${b}. The output is ${answer}.`
+  } else if (mode === 3) {
+    answer = a * b
+    code = `a = ${a}\nb = ${b}\nprint(a * b)`
+    explanation = `${a} multiplied by ${b} equals ${answer}.`
+  } else {
+    answer = a - b
+    code = `a = ${a}\nb = ${b}\nprint(a - b)`
+    explanation = `${a} minus ${b} equals ${answer}.`
   }
+
 
   const mistakes = [answer - 1, answer + 1, answer - b, answer + b, a, b, answer * 2, Math.max(0, answer - 2), answer + 2, a * b, a + b, answer + 3, answer - 3, answer + 4]
   const values = new Set<string>([String(answer)])
@@ -508,25 +499,128 @@ function makeDodgePayload(difficulty: Difficulty): DodgePayload {
   const level = DIFFICULTY_LEVEL[difficulty]
   const score = 3 + Math.floor(Math.random() * 9)
   const bonus = 1 + Math.floor(Math.random() * 5)
-  if (level === 1) return { code: `score = ${score}\nif score > 5:\n    lane = "RIGHT"\nelse:\n    lane = "LEFT"`, lanes: ['LEFT', 'CENTER', 'RIGHT'], safeIndex: score > 5 ? 2 : 0, explanation: `score is ${score}, so the ${score > 5 ? 'if' : 'else'} branch selects ${score > 5 ? 'RIGHT' : 'LEFT'}.` }
-  if (level === 2) return { code: `score = ${score}\nbonus = ${bonus}\nif score >= 8:\n    lane = "RIGHT"\nelif bonus >= 4:\n    lane = "CENTER"\nelse:\n    lane = "LEFT"`, lanes: ['LEFT', 'CENTER', 'RIGHT'], safeIndex: score >= 8 ? 2 : bonus >= 4 ? 1 : 0, explanation: `Check the branches top to bottom. score >= 8 wins first; otherwise bonus >= 4 selects CENTER; otherwise LEFT.` }
-  if (level === 3) {
-    const lives = 1 + Math.floor(Math.random() * 4)
-    const combo = 2 + Math.floor(Math.random() * 6)
-    const first = score >= 9 && combo >= 5
-    const second = lives === 1 || combo >= 6
-    const third = score >= 5
-    const safe = first ? 2 : second ? 1 : third ? 2 : 0
-    return { code: `score = ${score}\nlives = ${lives}\ncombo = ${combo}\nif score >= 9 and combo >= 5:\n    lane = "RIGHT"\nelif lives == 1 or combo >= 6:\n    lane = "CENTER"\nelif score >= 5:\n    lane = "RIGHT"\nelse:\n    lane = "LEFT"`, lanes: ['LEFT', 'CENTER', 'RIGHT'], safeIndex: safe, explanation: `Evaluate each condition in order. Python stops at the first true branch; remember that and/or combine the sub-conditions.` }
+  const lives = 1 + Math.floor(Math.random() * (level === 3 ? 4 : 3))
+  const combo = (level === 3 ? 2 : 3) + Math.floor(Math.random() * (level === 3 ? 6 : 8))
+  const shield = Math.random() < 0.5
+  const lanes = ['LEFT', 'CENTER', 'RIGHT']
+
+  type DodgeQuestion = Omit<DodgePayload, 'lanes'>
+  const questions: Record<number, (() => DodgeQuestion)[]> = {
+    1: [
+      () => ({
+        code: `score = ${score}\nif score > 5:\n    lane = "RIGHT"\nelse:\n    lane = "LEFT"`,
+        safeIndex: score > 5 ? 2 : 0,
+        explanation: `score is ${score}; ${score > 5 ? 'the condition is true, so RIGHT is selected.' : 'the condition is false, so LEFT is selected.'}`,
+      }),
+      () => ({
+        code: `lives = ${bonus}\nif lives == 3:\n    lane = "CENTER"\nelse:\n    lane = "LEFT"`,
+        safeIndex: bonus === 3 ? 1 : 0,
+        explanation: `lives is ${bonus}; ${bonus === 3 ? 'it equals 3, so CENTER is selected.' : 'it does not equal 3, so LEFT is selected.'}`,
+      }),
+      () => ({
+        code: `coins = ${score}\nif coins >= 7:\n    lane = "RIGHT"\nelse:\n    lane = "CENTER"`,
+        safeIndex: score >= 7 ? 2 : 1,
+        explanation: `coins is ${score}; ${score >= 7 ? 'it is at least 7, so RIGHT is selected.' : 'it is below 7, so CENTER is selected.'}`,
+      }),
+      () => ({
+        code: `level = ${bonus}\nif level < 3:\n    lane = "LEFT"\nelse:\n    lane = "RIGHT"`,
+        safeIndex: bonus < 3 ? 0 : 2,
+        explanation: `level is ${bonus}; ${bonus < 3 ? 'it is below 3, so LEFT is selected.' : 'it is 3 or greater, so RIGHT is selected.'}`,
+      }),
+    ],
+    2: [
+      () => {
+        const right = score >= 8
+        const center = !right && bonus >= 4
+        return {
+          code: `score = ${score}\nbonus = ${bonus}\nif score >= 8:\n    lane = "RIGHT"\nelif bonus >= 4:\n    lane = "CENTER"\nelse:\n    lane = "LEFT"`,
+          safeIndex: right ? 2 : center ? 1 : 0,
+          explanation: `Check from top to bottom. ${right ? 'score >= 8 is true, so RIGHT wins.' : center ? 'The first condition is false, but bonus >= 4 is true, so CENTER wins.' : 'Both conditions are false, so LEFT wins.'}`,
+        }
+      },
+      () => {
+        const right = score % 2 === 0
+        const center = !right && lives > 1
+        return {
+          code: `score = ${score}\nlives = ${lives}\nif score % 2 == 0:\n    lane = "RIGHT"\nelif lives > 1:\n    lane = "CENTER"\nelse:\n    lane = "LEFT"`,
+          safeIndex: right ? 2 : center ? 1 : 0,
+          explanation: `The score is ${score}. ${right ? 'It is even, so RIGHT is selected first.' : center ? 'The score is odd, but lives > 1, so CENTER is selected.' : 'The score is odd and lives is not greater than 1, so LEFT is selected.'}`,
+        }
+      },
+      () => {
+        const right = score > 9 || bonus === 5
+        const center = !right && score >= 6
+        return {
+          code: `score = ${score}\nbonus = ${bonus}\nif score > 9 or bonus == 5:\n    lane = "RIGHT"\nelif score >= 6:\n    lane = "CENTER"\nelse:\n    lane = "LEFT"`,
+          safeIndex: right ? 2 : center ? 1 : 0,
+          explanation: `The first condition uses OR. ${right ? 'At least one part is true, so RIGHT is selected.' : center ? 'The first condition is false and score is at least 6, so CENTER is selected.' : 'Both conditions fail, so LEFT is selected.'}`,
+        }
+      },
+    ],
+    3: [
+      () => {
+        const first = score >= 9 && combo >= 5
+        const second = !first && (lives === 1 || combo >= 6)
+        const third = !first && !second && score >= 5
+        return {
+          code: `score = ${score}\nlives = ${lives}\ncombo = ${combo}\nif score >= 9 and combo >= 5:\n    lane = "RIGHT"\nelif lives == 1 or combo >= 6:\n    lane = "CENTER"\nelif score >= 5:\n    lane = "RIGHT"\nelse:\n    lane = "LEFT"`,
+          safeIndex: first || third ? 2 : second ? 1 : 0,
+          explanation: `Evaluate each branch in order. ${first ? 'Both parts of the first condition are true, so RIGHT is selected.' : second ? 'The first condition fails, but the second condition is true, so CENTER is selected.' : third ? 'The first two conditions fail, but score >= 5 is true, so RIGHT is selected.' : 'Every condition fails, so LEFT is selected.'}`,
+        }
+      },
+      () => {
+        const first = score >= 8 || combo >= 7
+        const second = !first && lives > 2
+        return {
+          code: `score = ${score}\nlives = ${lives}\ncombo = ${combo}\nif score >= 8 or combo >= 7:\n    lane = "RIGHT"\nelif lives > 2:\n    lane = "CENTER"\nelse:\n    lane = "LEFT"`,
+          safeIndex: first ? 2 : second ? 1 : 0,
+          explanation: `The first condition uses OR. ${first ? 'At least one part is true, so RIGHT is selected.' : second ? 'The first condition fails and lives > 2 is true, so CENTER is selected.' : 'Neither condition is true, so LEFT is selected.'}`,
+        }
+      },
+      () => {
+        const first = score < 5 && lives === 1
+        const second = !first && combo > 5
+        return {
+          code: `score = ${score}\nlives = ${lives}\ncombo = ${combo}\nif score < 5 and lives == 1:\n    lane = "LEFT"\nelif combo > 5:\n    lane = "RIGHT"\nelse:\n    lane = "CENTER"`,
+          safeIndex: first ? 0 : second ? 2 : 1,
+          explanation: `Check branches in order. ${first ? 'Both parts of the first condition are true, so LEFT is selected.' : second ? 'The first condition fails, but combo > 5 is true, so RIGHT is selected.' : 'Both conditions fail, so CENTER is selected.'}`,
+        }
+      },
+    ],
+    4: [
+      () => {
+        const first = (score >= 10 && combo >= 8) || (shield && lives > 2)
+        const second = !first && ((shield && lives > 1) || combo >= 9)
+        const third = !first && !second && (score >= 7 || combo >= 6)
+        return {
+          code: `score = ${score}\nlives = ${lives}\ncombo = ${combo}\nshield = ${shield}\nif (score >= 10 and combo >= 8) or (shield and lives > 2):\n    lane = "RIGHT"\nelif (shield and lives > 1) or combo >= 9:\n    lane = "CENTER"\nelif score >= 7 or combo >= 6:\n    lane = "RIGHT"\nelse:\n    lane = "LEFT"`,
+          safeIndex: first || third ? 2 : second ? 1 : 0,
+          explanation: `Evaluate parentheses and and/or, then respect branch order. ${first ? 'The first condition is true, so RIGHT is selected.' : second ? 'The first condition fails and the second is true, so CENTER is selected.' : third ? 'The first two conditions fail, but the third is true, so RIGHT is selected.' : 'All conditions fail, so LEFT is selected.'}`,
+        }
+      },
+      () => {
+        const first = (score % 2 === 0 && shield) || combo >= 10
+        const second = !first && (lives === 1 || (score > 6 && combo > 5))
+        return {
+          code: `score = ${score}\nlives = ${lives}\ncombo = ${combo}\nshield = ${shield}\nif (score % 2 == 0 and shield) or combo >= 10:\n    lane = "CENTER"\nelif lives == 1 or (score > 6 and combo > 5):\n    lane = "RIGHT"\nelse:\n    lane = "LEFT"`,
+          safeIndex: first ? 1 : second ? 2 : 0,
+          explanation: `Apply the grouped conditions in order. ${first ? 'The first condition is true, so CENTER is selected.' : second ? 'The first condition fails, but the second is true, so RIGHT is selected.' : 'Both conditions fail, so LEFT is selected.'}`,
+        }
+      },
+      () => {
+        const first = (score >= 9 && lives > 1) || (shield && combo > 8)
+        const second = !first && (combo >= 6 && lives >= 2)
+        return {
+          code: `score = ${score}\nlives = ${lives}\ncombo = ${combo}\nshield = ${shield}\nif (score >= 9 and lives > 1) or (shield and combo > 8):\n    lane = "RIGHT"\nelif combo >= 6 and lives >= 2:\n    lane = "CENTER"\nelse:\n    lane = "LEFT"`,
+          safeIndex: first ? 2 : second ? 1 : 0,
+          explanation: `Check the grouped OR condition first. ${first ? 'It is true, so RIGHT is selected.' : second ? 'The first condition fails, but both parts of the elif condition are true, so CENTER is selected.' : 'Neither branch condition is true, so LEFT is selected.'}`,
+        }
+      },
+    ],
   }
-  const lives = 1 + Math.floor(Math.random() * 3)
-  const combo = 3 + Math.floor(Math.random() * 8)
-  const shield = Math.floor(Math.random() * 2) === 1
-  const first = (score >= 10 && combo >= 8) || (shield && lives > 2)
-  const second = (shield && lives > 1) || combo >= 9
-  const third = score >= 7 || combo >= 6
-  const safe = first ? 2 : second ? 1 : third ? 2 : 0
-  return { code: `score = ${score}\nlives = ${lives}\ncombo = ${combo}\nshield = ${shield}\nif (score >= 10 and combo >= 8) or shield and lives > 2:\n    lane = "RIGHT"\nelif (shield and lives > 1) or combo >= 9:\n    lane = "CENTER"\nelif score >= 7 or combo >= 6:\n    lane = "RIGHT"\nelse:\n    lane = "LEFT"`, lanes: ['LEFT', 'CENTER', 'RIGHT'], safeIndex: safe, explanation: `Extreme Lane Logic mixes parentheses with and/or and multiple branches. Evaluate the grouped condition first, then move to the next elif only if the earlier branch is false.` }
+
+  const question = pick(questions[level]!)()
+  return { ...question, lanes }
 }
 
 function makeBuildPayload(difficulty: Difficulty): BuildCodePayload {
@@ -1469,755 +1563,6 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
   }
 }
 
-function makeTracePayload(difficulty: Difficulty): TracePayload {
-  const level = DIFFICULTY_LEVEL[difficulty]
-
-  const easyQuestions: TracePayload[] = [
-  {
-    code: 'x = 2\nx += 3\nprint(x)',
-    steps: ['3', '4', '5', '6'],
-    correctIndex: 2,
-    explanation: 'x starts at 2. Adding 3 makes x equal 5.',
-    wrongExplanation: 'The important part is x += 3. It means “add 3 to the current value,” so 2 becomes 5.'
-  },
-  {
-    code: 'x = 5\nx -= 2\nprint(x)',
-    steps: ['2', '3', '4', '5'],
-    correctIndex: 2,
-    explanation: 'x starts at 5. Subtracting 2 gives 3.',
-    wrongExplanation: 'The code subtracts 2 from 5. You do not subtract the final answer from 5; you simply calculate 5 - 2 = 3.'
-  },
-  {
-    code: 'x = 4\nx *= 2\nprint(x)',
-    steps: ['6', '7', '8', '9'],
-    correctIndex: 2,
-    explanation: 'x is multiplied by 2, so 4 becomes 8.',
-    wrongExplanation: 'The *= operator multiplies the current value. Since x is 4, 4 × 2 gives 8.'
-  },
-  {
-    code: 'x = 10\nx /= 2\nprint(x)',
-    steps: ['3', '4', '5', '6'],
-    correctIndex: 2,
-    explanation: '10 divided by 2 is 5.',
-    wrongExplanation: 'The code divides 10 by 2. That gives 5, not 8 or another nearby value.'
-  },
-  {
-    code: 'x = 1\nfor i in range(3):\n    x += 1\nprint(x)',
-    steps: ['2', '3', '4', '5'],
-    correctIndex: 2,
-    explanation: 'The loop runs three times. Starting at 1, x becomes 2, then 3, then 4.',
-    wrongExplanation: 'range(3) makes the loop run three times. Each loop adds exactly 1, so 1 → 2 → 3 → 4.'
-  },
-  {
-    code: 'x = 2\nfor i in range(2):\n    x += 2\nprint(x)',
-    steps: ['4', '5', '6', '7'],
-    correctIndex: 2,
-    explanation: 'The loop runs twice and adds 2 each time: 2 → 4 → 6.',
-    wrongExplanation: 'range(2) means two loop iterations. You add 2 twice, not once: 2 → 4 → 6.'
-  },
-  {
-    code: 'x = 3\nif x > 2:\n    x += 1\nprint(x)',
-    steps: ['3', '4', '5', '6'],
-    correctIndex: 1,
-    explanation: '3 is greater than 2, so the if block runs and x becomes 4.',
-    wrongExplanation: 'The condition 3 > 2 is true, so the code inside the if statement runs. That adds 1 to x.'
-  },
-  {
-    code: 'x = 3\nif x > 5:\n    x += 2\nprint(x)',
-    steps: ['3', '4', '5', '6'],
-    correctIndex: 0,
-    explanation: '3 is not greater than 5, so the if block does not run. x stays 3.',
-    wrongExplanation: 'The condition asks whether 3 is greater than 5. It is not, so nothing inside the if statement happens.'
-  },
-  {
-    code: 'x = 0\nfor i in range(4):\n    x += i\nprint(x)',
-    steps: ['3', '4', '5', '6'],
-    correctIndex: 2,
-    explanation: 'range(4) gives 0, 1, 2, and 3. Adding them gives 6.',
-    wrongExplanation: 'range(4) includes 0 through 3. The loop adds 0 + 1 + 2 + 3, which equals 6.'
-  },
-  {
-    code: 'x = 5\nfor i in range(3):\n    x -= 1\nprint(x)',
-    steps: ['2', '3', '4', '5'],
-    correctIndex: 1,
-    explanation: 'The loop subtracts 1 three times: 5 → 4 → 3 → 2.',
-    wrongExplanation: 'The loop runs three times, so 1 is subtracted three times. Starting from 5 gives 2.'
-  },
-  {
-    code: 'x = 2\nif x == 2:\n    x += 5\nprint(x)',
-    steps: ['5', '6', '7', '8'],
-    correctIndex: 2,
-    explanation: 'x is equal to 2, so the condition is true. Adding 5 gives 7.',
-    wrongExplanation: 'The == operator checks whether two values are equal. Since x is 2, the condition is true and 5 is added.'
-  },
-  {
-    code: 'x = 7\nif x < 5:\n    x += 1\nprint(x)',
-    steps: ['5', '6', '7', '8'],
-    correctIndex: 2,
-    explanation: '7 is not less than 5, so the if block is skipped. x remains 7.',
-    wrongExplanation: 'The condition 7 < 5 is false. Because the condition is false, the code inside the if statement does not run.'
-  },
-  {
-    code: 'x = 1\nfor i in range(3):\n    x *= 2\nprint(x)',
-    steps: ['4', '6', '8', '10'],
-    correctIndex: 2,
-    explanation: 'x doubles three times: 1 → 2 → 4 → 8.',
-    wrongExplanation: 'The loop multiplies x by 2 on every iteration. Three doublings take 1 to 2, then 4, then 8.'
-  },
-  {
-    code: 'x = 8\nx //= 2\nprint(x)',
-    steps: ['2', '3', '4', '5'],
-    correctIndex: 2,
-    explanation: '8 divided by 2 is 4.',
-    wrongExplanation: 'The //= operator divides x by 2 and keeps the whole-number result. 8 // 2 is 4.'
-  },
-  {
-    code: 'x = 3\nfor i in range(2):\n    x += 1\n    x *= 2\nprint(x)',
-    steps: ['8', '10', '18', '20'],
-    correctIndex: 2,
-    explanation: 'First: 3 + 1 = 4, then 4 × 2 = 8. Second: 8 + 1 = 9, then 9 × 2 = 18.',
-    wrongExplanation: 'Each iteration performs two operations in order. You must add 1 first and then multiply by 2 before starting the next iteration.'
-  },
-  {
-    code: 'x = 6\nfor i in range(2):\n    if x > 4:\n        x -= 2\nprint(x)',
-    steps: ['2', '3', '4', '5'],
-    correctIndex: 2,
-    explanation: 'The condition is true both times: 6 → 4 → 2.',
-    wrongExplanation: 'The condition is checked on each iteration. x starts at 6, becomes 4, then the second check sees 4 > 4 is false, so x actually stays 4.'
-  },
-  {
-    code: 'x = 2\nfor i in range(3):\n    x += i + 1\nprint(x)',
-    steps: ['5', '6', '7', '8'],
-    correctIndex: 2,
-    explanation: 'The loop adds 1, then 2, then 3: 2 → 3 → 5 → 8.',
-    wrongExplanation: 'The value being added is i + 1, not just i. The three additions are 1, 2, and 3.'
-  },
-  {
-    code: 'x = 10\nfor i in range(2):\n    x -= i\nprint(x)',
-    steps: ['7', '8', '9', '10'],
-    correctIndex: 2,
-    explanation: 'range(2) gives 0 and 1. Subtracting them gives 10 → 10 → 9.',
-    wrongExplanation: 'The first iteration subtracts 0, so x stays 10. The second subtracts 1, giving 9.'
-  },
-  {
-    code: 'x = 4\nfor i in range(3):\n    if i == 1:\n        x *= 2\nprint(x)',
-    steps: ['6', '7', '8', '9'],
-    correctIndex: 2,
-    explanation: 'The condition is true only when i equals 1. That doubles 4 to 8.',
-    wrongExplanation: 'i takes the values 0, 1, and 2. Only i = 1 satisfies the condition, so x is doubled exactly once.'
-  },
-  {
-    code: 'x = 5\nfor i in range(3):\n    x += 2\n    if x > 8:\n        x -= 1\nprint(x)',
-    steps: ['8', '9', '10', '11'],
-    correctIndex: 2,
-    explanation: '5 → 7 → 9 → 11, with the condition reducing the last two values by 1: final x is 10.',
-    wrongExplanation: 'The condition is checked after adding 2. Once x reaches 9, it is greater than 8, so 1 is subtracted before the next iteration.'
-  },
-]
-const mediumQuestions: TracePayload[] = [
-  {
-    code: 'x = 3\nfor i in range(3):\n    x += i\nprint(x)',
-    steps: ['3', '4', '6', '7'],
-    correctIndex: 2,
-    explanation: 'range(3) gives 0, 1, and 2. Starting at 3: 3 → 3 → 4 → 6.',
-    wrongExplanation: 'Remember that range(3) starts with 0. The loop adds 0 first, then 1, then 2. The final value is 6.'
-  },
-  {
-    code: 'total = 0\nfor i in range(1, 5):\n    total += i\nprint(total)',
-    steps: ['8', '9', '10', '11'],
-    correctIndex: 2,
-    explanation: 'range(1, 5) gives 1, 2, 3, and 4. Their sum is 10.',
-    wrongExplanation: 'The stop value 5 is not included. The loop adds 1 + 2 + 3 + 4, which equals 10.'
-  },
-  {
-    code: 'x = 10\nfor i in range(3):\n    x -= i + 1\nprint(x)',
-    steps: ['3', '4', '5', '6'],
-    correctIndex: 2,
-    explanation: 'The loop subtracts 1, then 2, then 3: 10 → 9 → 7 → 4.',
-    wrongExplanation: 'The amount subtracted changes each iteration because it is i + 1. The three subtractions are 1, 2, and 3.'
-  },
-  {
-    code: 'x = 2\nfor i in range(3):\n    x *= 2\n    x -= 1\nprint(x)',
-    steps: ['11', '12', '13', '14'],
-    correctIndex: 2,
-    explanation: 'Each iteration doubles x and then subtracts 1: 2 → 3 → 5 → 9.',
-    wrongExplanation: 'The operations happen in order. You multiply first and subtract 1 afterward on every iteration.'
-  },
-  {
-    code: 'x = 5\nfor i in range(4):\n    if x % 2 == 1:\n        x += 1\n    else:\n        x //= 2\nprint(x)',
-    steps: ['1', '2', '3', '4'],
-    correctIndex: 1,
-    explanation: '5 is odd, so it becomes 6. Then 6 is even and becomes 3. Then 3 becomes 4, and 4 becomes 2.',
-    wrongExplanation: 'The branch depends on whether x is odd or even at that moment. The value changes after every branch, so you must check the condition again on the next iteration.'
-  },
-  {
-    code: 'x = 1\nfor i in range(1, 4):\n    x *= i\nprint(x)',
-    steps: ['4', '5', '6', '7'],
-    correctIndex: 2,
-    explanation: 'The loop multiplies by 1, then 2, then 3: 1 → 1 → 2 → 6.',
-    wrongExplanation: 'The first multiplication is by 1, not 2. The values of i are 1, 2, and 3.'
-  },
-  {
-    code: 'x = 4\nfor i in range(3):\n    x += i\n    if x > 5:\n        x -= 2\nprint(x)',
-    steps: ['3', '4', '5', '6'],
-    correctIndex: 1,
-    explanation: 'The values progress 4 → 4 → 5 → 5. The condition only becomes true when the value exceeds 5.',
-    wrongExplanation: 'The condition is greater than 5, not greater than or equal to 5. Reaching exactly 5 does not trigger the subtraction.'
-  },
-  {
-    code: 'x = 0\nfor i in range(4):\n    if i % 2 == 0:\n        x += i\nprint(x)',
-    steps: ['1', '2', '3', '4'],
-    correctIndex: 1,
-    explanation: 'The even values are 0 and 2. Their sum is 2.',
-    wrongExplanation: 'The condition keeps only even i values. From 0, 1, 2, 3, only 0 and 2 are added.'
-  },
-  {
-    code: 'x = 10\nfor i in range(1, 4):\n    x -= i\n    if x < 7:\n        x += 2\nprint(x)',
-    steps: ['7', '8', '9', '10'],
-    correctIndex: 1,
-    explanation: '10 → 9 → 7 → 4. After the final subtraction, 4 is below 7, so 2 is added and the final value is 6.',
-    wrongExplanation: 'The condition is checked after the subtraction. On the final iteration x becomes 4, which is below 7, so 2 is added back.'
-  },
-  {
-    code: 'value = 2\nfor i in range(3):\n    value = value + i * 2\nprint(value)',
-    steps: ['6', '7', '8', '9'],
-    correctIndex: 2,
-    explanation: 'The additions are 0, 2, and 4. Starting at 2 gives 2 → 2 → 4 → 8.',
-    wrongExplanation: 'i is multiplied by 2 before being added. The three additions are 0, 2, and 4, not 1, 2, and 3.'
-  },
-  {
-    code: 'x = 1\nfor i in range(4):\n    x += 2\n    if i == 2:\n        x *= 3\nprint(x)',
-    steps: ['9', '10', '11', '12'],
-    correctIndex: 2,
-    explanation: 'x becomes 3, 5, then 7. When i is 2, 7 is multiplied by 3 to become 21. The final iteration adds 2, giving 23.',
-    wrongExplanation: 'The multiplication happens only when i equals 2. It occurs after the +2 on that iteration, and the loop still has one more iteration afterward.'
-  },
-  {
-    code: 'x = 8\nfor i in range(2):\n    x //= 2\n    x += 3\nprint(x)',
-    steps: ['6', '7', '8', '9'],
-    correctIndex: 2,
-    explanation: 'First: 8 // 2 = 4, then +3 = 7. Second: 7 // 2 = 3, then +3 = 6.',
-    wrongExplanation: 'The division uses floor division. After the first iteration x is 7, and 7 // 2 is 3, not 3.5.'
-  },
-  {
-    code: 'count = 0\nfor i in range(2, 6):\n    count += i\nprint(count)',
-    steps: ['12', '13', '14', '15'],
-    correctIndex: 2,
-    explanation: 'range(2, 6) gives 2, 3, 4, and 5. Their sum is 14.',
-    wrongExplanation: 'The starting value 2 is included, but the ending value 6 is excluded. Add 2 + 3 + 4 + 5.'
-  },
-  {
-    code: 'x = 3\nfor i in range(3):\n    if i == 0:\n        x += 2\n    else:\n        x *= 2\nprint(x)',
-    steps: ['18', '19', '20', '21'],
-    correctIndex: 0,
-    explanation: 'When i is 0, x becomes 5. The next two iterations multiply by 2: 5 → 10 → 20.',
-    wrongExplanation: 'The first iteration uses the special i == 0 branch, so x is increased by 2 instead of doubled. Only the next two iterations multiply it.'
-  },
-  {
-    code: 'x = 2\nfor i in range(1, 4):\n    x += i\n    x *= 2\nprint(x)',
-    steps: ['24', '26', '28', '30'],
-    correctIndex: 0,
-    explanation: 'Each iteration adds i first and then doubles: 2 → 6 → 16 → 38.',
-    wrongExplanation: 'The addition happens before multiplication. You cannot simply add all the i values first because the doubled result carries into the next iteration.'
-  },
-  {
-    code: 'x = 20\nfor i in range(3):\n    x -= 5\n    if x == 10:\n        x += 4\nprint(x)',
-    steps: ['8', '9', '10', '11'],
-    correctIndex: 2,
-    explanation: '20 → 15 → 10. When x reaches exactly 10, 4 is added, giving 14. The final subtraction gives 9.',
-    wrongExplanation: 'The equality check happens after subtracting 5. When x becomes exactly 10, the code immediately adds 4 before the next iteration.'
-  },
-  {
-    code: 'x = 1\nfor i in range(1, 4):\n    x += x * i\nprint(x)',
-    steps: ['10', '11', '12', '13'],
-    correctIndex: 0,
-    explanation: 'The update uses the current x each time: 1 → 2 → 6 → 24.',
-    wrongExplanation: 'x * i uses the current value of x, not its original value. Each update makes x grow before the next iteration.'
-  },
-  {
-    code: 'x = 9\nfor i in range(2):\n    if x > 5:\n        x -= 3\n    else:\n        x += 4\nprint(x)',
-    steps: ['1', '2', '3', '4'],
-    correctIndex: 1,
-    explanation: '9 is greater than 5, so it becomes 6. Then 6 is still greater than 5, so it becomes 3.',
-    wrongExplanation: 'The condition is checked again after x changes. Even though x becomes 6, it is still greater than 5, so the same branch runs again.'
-  },
-  {
-    code: 'x = 2\nfor i in range(3):\n    x += i\n    if x % 2 == 0:\n        x += 1\nprint(x)',
-    steps: ['4', '5', '6', '7'],
-    correctIndex: 1,
-    explanation: 'The values are 2 → 3 → 4 → 7. When x becomes 4, it is even, so 1 is added.',
-    wrongExplanation: 'The even check happens after adding i. You need to update x first, then determine whether the new value is even.'
-  },
-  {
-    code: 'x = 5\nfor i in range(1, 4):\n    x = x - i * 2\nprint(x)',
-    steps: ['-1', '0', '1', '2'],
-    correctIndex: 0,
-    explanation: 'Subtract 2, then 4, then 6: 5 → 3 → -1 → -7.',
-    wrongExplanation: 'i is multiplied by 2 before being subtracted. The three changes are -2, -4, and -6.'
-  },
-  {
-    code: 'x = 2\nfor i in range(3):\n    x = x * 2 + 1\nprint(x)',
-    steps: ['13', '14', '15', '16'],
-    correctIndex: 0,
-    explanation: 'Each iteration doubles x and then adds 1: 2 → 5 → 11 → 23.',
-    wrongExplanation: 'The formula is applied to the updated value every time. You cannot use the original 2 for all three calculations.'
-  },
-]
-
-const hardQuestions: TracePayload[] = [
-  {
-    code: `x = 2
-for i in range(4):
-    x += i
-    if x % 2 == 0:
-        x += 1
-print(x)`,
-    steps: ['7', '8', '9', '10'],
-    correctIndex: 2,
-    explanation:
-      'Trace each iteration: 2 → 3 → 4 → 5 → 7 → 8 → 9. The final value is 9.',
-    wrongExplanation:
-      'The even check happens after adding i. When x becomes even, 1 is added immediately.',
-  },
-
-  {
-    code: `x = 10
-for i in range(3):
-    x -= i
-    if x < 9:
-        x *= 2
-print(x)`,
-    steps: ['12', '13', '14', '15'],
-    correctIndex: 2,
-    explanation:
-      'The values are 10 → 10 → 9 → 7. Since 7 is below 9, it doubles to 14.',
-    wrongExplanation:
-      'The multiplication only happens after x becomes less than 9. That does not happen until the final iteration.',
-  },
-
-  {
-    code: `value = 3
-for i in range(1, 4):
-    value *= i
-    if value > 5:
-        value -= 2
-print(value)`,
-    steps: ['8', '9', '10', '11'],
-    correctIndex: 0,
-    explanation:
-      '3 × 1 = 3. Then 3 × 2 = 6, so 2 is removed and it becomes 4. Finally 4 × 3 = 12, so 2 is removed and the result is 10.',
-    wrongExplanation:
-      'The condition is checked after multiplication. When the value exceeds 5, 2 is subtracted before the next iteration.',
-  },
-
-  {
-    code: `x = 5
-for i in range(3):
-    if i % 2 == 0:
-        x += i
-    else:
-        x *= 2
-print(x)`,
-    steps: ['10', '11', '12', '13'],
-    correctIndex: 2,
-    explanation:
-      'i = 0 adds 0, so x stays 5. i = 1 doubles it to 10. i = 2 adds 2, giving 12.',
-    wrongExplanation:
-      'The operation depends on whether i is even or odd. The middle iteration uses multiplication because i is 1.',
-  },
-
-  {
-    code: `x = 4
-for i in range(3):
-    x += i + 1
-    if x > 7:
-        x -= 3
-print(x)`,
-    steps: ['5', '7', '8', '10'],
-    correctIndex: 1,
-    explanation:
-      '4 + 1 = 5. Then 5 + 2 = 7. Finally 7 + 3 = 10, which is greater than 7, so 3 is removed and x becomes 7.',
-    wrongExplanation:
-      'The comparison happens after adding i + 1. Only the final update pushes x above 7.',
-  },
-
-  {
-    code: `x = 1
-for i in range(4):
-    x *= 2
-    if i == 1:
-        x += 3
-print(x)`,
-    steps: ['24', '26', '28', '30'],
-    correctIndex: 0,
-    explanation:
-      'x becomes 2, then 4 + 3 = 7, then 14, then 28. The final value is 28.',
-    wrongExplanation:
-      'The +3 happens only when i equals 1. Every other iteration only doubles x.',
-  },
-
-  {
-    code: `x = 20
-for i in range(3):
-    x //= 2
-    if x % 2 == 0:
-        x += 3
-print(x)`,
-    steps: ['5', '6', '7', '8'],
-    correctIndex: 2,
-    explanation:
-      '20 // 2 = 10, then +3 gives 13. 13 // 2 = 6, then +3 gives 9. 9 // 2 = 4, then +3 gives 7.',
-    wrongExplanation:
-      'Floor division happens first. After division, you check whether the new value is even.',
-  },
-
-  {
-    code: `x = 2
-for i in range(1, 4):
-    x += i
-    x *= i
-print(x)`,
-    steps: ['30', '36', '39', '42'],
-    correctIndex: 2,
-    explanation:
-      'i = 1: (2 + 1) × 1 = 3. i = 2: (3 + 2) × 2 = 10. i = 3: (10 + 3) × 3 = 39.',
-    wrongExplanation:
-      'The addition happens before multiplication on each iteration. The updated x carries into the next iteration.',
-  },
-
-  {
-    code: `x = 6
-for i in range(3):
-    if x > 5:
-        x -= i + 1
-    else:
-        x += i + 1
-print(x)`,
-    steps: ['8', '9', '10', '11'],
-    correctIndex: 2,
-    explanation:
-      'Start at 6. Subtract 1 → 5. Since 5 is not greater than 5, add 2 → 7. Then add 3 → 10.',
-    wrongExplanation:
-      'The condition is evaluated again every iteration. Once x reaches exactly 5, the code switches to the else branch.',
-  },
-
-  {
-    code: `x = 3
-for i in range(4):
-    x += i
-    if x % 3 == 0:
-        x += 2
-print(x)`,
-    steps: ['11', '12', '13', '14'],
-    correctIndex: 0,
-    explanation:
-      'The values are 3 → 3 → 6 → 10 → 13. When x is divisible by 3, 2 is added.',
-    wrongExplanation:
-      'The divisibility check happens after adding i. The updated x is what gets tested.',
-  },
-
-  {
-    code: `x = 2
-for i in range(3):
-    x = x * 2 - i
-print(x)`,
-    steps: ['10', '11', '12', '13'],
-    correctIndex: 2,
-    explanation:
-      'i = 0: 2 × 2 − 0 = 4. i = 1: 4 × 2 − 1 = 7. i = 2: 7 × 2 − 2 = 12.',
-    wrongExplanation:
-      'Each iteration uses the updated x from the previous iteration, and i changes the amount subtracted.',
-  },
-
-  {
-    code: `x = 8
-for i in range(3):
-    if x % 2 == 0:
-        x //= 2
-    else:
-        x += 3
-print(x)`,
-    steps: ['0', '1', '2', '3'],
-    correctIndex: 3,
-    explanation:
-      '8 is even, so it becomes 4. Then 4 becomes 2. Then 2 becomes 1. The final value is 1.',
-    wrongExplanation:
-      'The condition is checked using the current x each time. All three starting values—8, 4, and 2—are even.',
-  },
-
-  {
-    code: `total = 1
-for i in range(1, 4):
-    total += i
-    if total % 2 == 0:
-        total //= 2
-print(total)`,
-    steps: ['1', '2', '3', '4'],
-    correctIndex: 0,
-    explanation:
-      '1 + 1 = 2, which becomes 1 after division. Then 1 + 2 = 3. Finally 3 + 3 = 6, which becomes 3.',
-    wrongExplanation:
-      'The division happens only when the updated total is even. The final 6 therefore becomes 3.',
-  },
-
-  {
-    code: `x = 10
-for i in range(1, 4):
-    if i == 2:
-        x //= 2
-    else:
-        x -= i
-print(x)`,
-    steps: ['0', '1', '2', '3'],
-    correctIndex: 0,
-    explanation:
-      'i = 1 subtracts 1: 10 → 9. i = 2 divides by 2: 9 // 2 = 4. i = 3 subtracts 3: 4 → 1.',
-    wrongExplanation:
-      'The i == 2 iteration does division instead of subtraction. Also remember that // performs floor division.',
-  },
-
-  {
-    code: `x = 2
-for i in range(3):
-    x += i
-    if x > 4:
-        x *= 2
-print(x)`,
-    steps: ['8', '9', '10', '11'],
-    correctIndex: 2,
-    explanation:
-      'x stays 2 after i = 0, becomes 3 after i = 1, then becomes 5 after i = 2. Since 5 > 4, it doubles to 10.',
-    wrongExplanation:
-      'The multiplication only happens after x becomes greater than 4. That occurs on the final iteration.',
-  },
-
-  {
-    code: `x = 3
-for i in range(3):
-    x *= 2
-    if x > 10:
-        x -= i
-print(x)`,
-    steps: ['20', '21', '22', '23'],
-    correctIndex: 2,
-    explanation:
-      '3 doubles to 6, then 12, then 24. On the final iteration i is 2, so 2 is subtracted and the result is 22.',
-    wrongExplanation:
-      'The condition is checked after doubling. The subtraction uses the current value of i, which is 2 on the final iteration.',
-  },
-
-  {
-    code: `x = 7
-for i in range(3):
-    x -= 2
-    if x < 5:
-        x += i
-print(x)`,
-    steps: ['1', '2', '3', '4'],
-    correctIndex: 0,
-    explanation:
-      '7 → 5 → 3 → 1. When x becomes 3, i is 1, so 1 is added and x becomes 4. Then the final iteration subtracts 2, giving 2.',
-    wrongExplanation:
-      'The condition is checked after subtracting 2, and the amount added is the current i—not a fixed number.',
-  },
-
-  {
-    code: `x = 1
-for i in range(1, 4):
-    x += i
-    if x > 3:
-        x -= 1
-    x *= 2
-print(x)`,
-    steps: ['20', '22', '24', '26'],
-    correctIndex: 0,
-    explanation:
-      'i = 1: x becomes 2, then doubles to 4. i = 2: 4 + 2 = 6, minus 1 = 5, then doubles to 10. i = 3: 10 + 3 = 13, minus 1 = 12, then doubles to 24.',
-    wrongExplanation:
-      'Each iteration has three possible steps: add i, check whether x exceeds 3, then multiply the resulting value by 2.',
-  },
-
-  {
-    code: `x = 5
-for i in range(4):
-    if i % 2 == 0:
-        x += 2
-    else:
-        x -= 1
-print(x)`,
-    steps: ['5', '6', '7', '8'],
-    correctIndex: 1,
-    explanation:
-      'i = 0: 5 + 2 = 7. i = 1: 7 − 1 = 6. i = 2: 6 + 2 = 8. i = 3: 8 − 1 = 7.',
-    wrongExplanation:
-      'Even i values add 2, while odd i values subtract 1. The operations alternate.',
-  },
-
-  {
-    code: `x = 4
-for i in range(1, 4):
-    x += i
-    if i == 3:
-        x *= 2
-print(x)`,
-    steps: ['18', '19', '20', '21'],
-    correctIndex: 2,
-    explanation:
-      'x becomes 5, then 7, then 10. On the final iteration i is 3, so 10 is doubled to 20.',
-    wrongExplanation:
-      'The multiplication happens only when i equals 3, so it occurs once, on the final iteration.',
-  },
-]
-
-const extremeQuestions: TracePayload[] = [
-  {
-    code: 'def step(x):\n    if x % 2 == 0:\n        return x // 2\n    return x * 3 + 1\n\nvalue = 10\nvalue = step(value)\nvalue = step(value)\nprint(value)',
-    steps: ['5', '10', '16', '31'],
-    correctIndex: 2,
-    explanation: 'step(10) returns 5. step(5) returns 16. The final value is 16.',
-    wrongExplanation: 'The first call uses the even branch, so 10 becomes 5. The second call uses the odd branch, so 5 becomes 16.',
-  },
-  {
-    code: 'def update(x):\n    x += 3\n    if x > 10:\n        x //= 2\n    return x\n\nvalue = 4\nfor i in range(3):\n    value = update(value)\nprint(value)',
-    steps: ['4', '6', '7', '10'],
-    correctIndex: 1,
-    explanation: '4 → 7. Then 7 + 3 = 10. Then 10 + 3 = 13, which becomes 6. The final value is 6.',
-    wrongExplanation: 'The important step is the condition after adding 3. When the value reaches 13, it is greater than 10, so integer division changes it to 6.',
-  },
-  {
-    code: 'def transform(x):\n    if x < 5:\n        return x * 2\n    return x - 3\n\nvalue = 3\nfor i in range(4):\n    value = transform(value)\nprint(value)',
-    steps: ['3', '5', '6', '9'],
-    correctIndex: 0,
-    explanation: '3 → 6 → 3 → 6 → 3. The final value is 3.',
-    wrongExplanation: 'The function switches behavior depending on whether x is below 5. Starting at 3 gives 6, then 6 becomes 3, and that pattern repeats.',
-  },
-  {
-    code: 'def adjust(x, n):\n    for i in range(n):\n        if x % 2 == 0:\n            x //= 2\n        else:\n            x += 3\n    return x\n\nvalue = adjust(20, 4)\nprint(value)',
-    steps: ['2', '4', '6', '8'],
-    correctIndex: 1,
-    explanation: '20 → 10 → 5 → 8 → 4. The final value is 4.',
-    wrongExplanation: 'Each iteration checks whether the current value is even. Even values are divided by 2; odd values have 3 added.',
-  },
-  {
-    code: 'def process(x):\n    for i in range(3):\n        x += i\n        if x % 2 == 0:\n            x //= 2\n    return x\n\nprint(process(5))',
-    steps: ['3', '4', '5', '6'],
-    correctIndex: 2,
-    explanation: 'Start at 5. i=0 leaves 5. i=1 gives 6, which becomes 3. i=2 gives 5. The result is 5.',
-    wrongExplanation: 'The division happens only when x is even. After i=1, x becomes 6 and is divided to 3. The final iteration adds 2, producing 5.',
-  },
-  {
-    code: 'def change(x):\n    if x > 10:\n        return x - 4\n    if x % 2 == 0:\n        return x // 2\n    return x + 5\n\nvalue = 12\nfor i in range(3):\n    value = change(value)\nprint(value)',
-    steps: ['2', '4', '6', '8'],
-    correctIndex: 0,
-    explanation: '12 → 8 because it is greater than 10. 8 → 4 because it is even. 4 → 2 because it is even.',
-    wrongExplanation: 'The first condition has priority. 12 is greater than 10, so it becomes 8. After that, the even-number branch repeatedly divides by 2.',
-  },
-  {
-    code: 'def accumulate(values):\n    total = 0\n    for value in values:\n        if value > 3:\n            total += value\n        else:\n            total -= value\n    return total\n\nprint(accumulate([2, 5, 3, 7]))',
-    steps: ['5', '7', '9', '11'],
-    correctIndex: 1,
-    explanation: 'Start at 0. Subtract 2 → -2. Add 5 → 3. Subtract 3 → 0. Add 7 → 7.',
-    wrongExplanation: 'Values greater than 3 are added, while values 3 or below are subtracted. The running total is -2 → 3 → 0 → 7.',
-  },
-  {
-    code: 'def mystery(x):\n    if x == 0:\n        return 1\n    return x * mystery(x - 1)\n\nprint(mystery(4))',
-    steps: ['12', '16', '20', '24'],
-    correctIndex: 3,
-    explanation: 'This recursively calculates 4 × 3 × 2 × 1 × 1, giving 24.',
-    wrongExplanation: 'The function keeps calling itself with x - 1 until it reaches 0. The base case returns 1, so the result is 4 × 3 × 2 × 1 × 1 = 24.',
-  },
-  {
-    code: 'def update(a, b):\n    a = a + b\n    b = a - b\n    return a, b\n\nx, y = 2, 5\nx, y = update(x, y)\nx, y = update(x, y)\nprint(x, y)',
-    steps: ['7 2', '9 7', '12 7', '14 9'],
-    correctIndex: 1,
-    explanation: 'First update: (2,5) becomes (7,2). Second update: (7,2) becomes (9,7).',
-    wrongExplanation: 'The function changes a first, then uses the new value of a to calculate b. The first call produces (7,2), and the second produces (9,7).',
-  },
-  {
-    code: 'def reduce_value(x):\n    while x > 3:\n        if x % 2 == 0:\n            x //= 2\n        else:\n            x -= 1\n    return x\n\nprint(reduce_value(13))',
-    steps: ['2', '3', '4', '5'],
-    correctIndex: 1,
-    explanation: '13 → 12 → 6 → 3. Once x reaches 3, the loop stops.',
-    wrongExplanation: 'Odd values are reduced by 1, while even values are divided by 2. The sequence is 13 → 12 → 6 → 3.',
-  },
-  {
-    code: 'def calculate(x):\n    result = 0\n    for i in range(1, x):\n        if i % 2 == 0:\n            result += i\n        else:\n            result -= i\n    return result\n\nprint(calculate(6))',
-    steps: ['-3', '-2', '-1', '0'],
-    correctIndex: 0,
-    explanation: 'The calculation is -1 + 2 - 3 + 4 - 5 = -3.',
-    wrongExplanation: 'Odd numbers are subtracted and even numbers are added. The sequence is -1 + 2 - 3 + 4 - 5, which equals -3.',
-  },
-  {
-    code: 'def step(x):\n    if x < 3:\n        return x + 4\n    if x < 7:\n        return x * 2\n    return x - 5\n\nvalue = 1\nfor i in range(4):\n    value = step(value)\nprint(value)',
-    steps: ['5', '7', '9', '10'],
-    correctIndex: 3,
-    explanation: '1 → 5 → 10 → 5 → 10. The final value is 10.',
-    wrongExplanation: 'Each new value determines which branch runs on the next iteration. Starting at 1 produces 5, then 10, then 5, then 10.',
-  },
-  {
-    code: 'def transform(values):\n    for i in range(len(values)):\n        if values[i] % 2 == 0:\n            values[i] //= 2\n        else:\n            values[i] += 1\n    return values\n\nnumbers = [4, 5, 8]\nprint(transform(numbers))',
-    steps: ['[2, 6, 4]', '[2, 5, 4]', '[4, 6, 8]', '[2, 6, 8]'],
-    correctIndex: 0,
-    explanation: '4 becomes 2, 5 becomes 6, and 8 becomes 4. The final list is [2, 6, 4].',
-    wrongExplanation: 'Each element is handled separately. Even numbers are divided by 2, while odd numbers have 1 added.',
-  },
-  {
-    code: 'def calculate(x):\n    for i in range(3):\n        x = x * 2 - i\n    return x\n\nprint(calculate(3))',
-    steps: ['17', '18', '20', '23'],
-    correctIndex: 2,
-    explanation: '3 → 6 → 11 → 20. The final value is 20.',
-    wrongExplanation: 'Each iteration doubles x and then subtracts the current i. The values are 6, then 11, then 20.',
-  },
-  {
-    code: 'def search(values, target):\n    count = 0\n    for value in values:\n        if value < target:\n            count += 1\n        elif value == target:\n            return count\n    return count\n\nprint(search([2, 5, 3, 5], 5))',
-    steps: ['1', '2', '3', '4'],
-    correctIndex: 0,
-    explanation: '2 is below 5, so count becomes 1. The next value is 5, so the function immediately returns 1.',
-    wrongExplanation: 'The function stops as soon as it finds the target. It sees 2 first and counts it, then immediately returns when it reaches the first 5.',
-  },
-  {
-    code: 'def modify(x):\n    for i in range(1, 4):\n        if x % i == 0:\n            x += i\n        else:\n            x -= i\n    return x\n\nprint(modify(10))',
-    steps: ['9', '10', '11', '12'],
-    correctIndex: 3,
-    explanation: 'i=1: 10+1=11. i=2: 11−2=9. i=3: 9+3=12. The final value is 12.',
-    wrongExplanation: 'The divisibility test is performed using the current x each time. The sequence is 10 → 11 → 9 → 12.',
-  },
-  {
-    code: 'def build(n):\n    result = []\n    for i in range(n):\n        if i % 2 == 0:\n            result.append(i + 1)\n        else:\n            result.append(i * 2)\n    return result\n\nprint(build(5))',
-    steps: [
-      '[1, 2, 3, 6, 5]',
-      '[1, 2, 3, 4, 5]',
-      '[0, 2, 2, 6, 4]',
-      '[1, 3, 3, 7, 5]',
-    ],
-    correctIndex: 0,
-    explanation: 'i=0→1, i=1→2, i=2→3, i=3→6, and i=4→5.',
-    wrongExplanation: 'Even i values append i + 1, while odd i values append i × 2. Following i from 0 through 4 produces [1, 2, 3, 6, 5].',
-  },
-  {
-    code: 'def evolve(x):\n    for i in range(4):\n        if x % 2 == 0:\n            x = x // 2 + i\n        else:\n            x = x * 2 - i\n    return x\n\nprint(evolve(7))',
-    steps: ['4', '6', '8', '10'],
-    correctIndex: 0,
-    explanation: '7→14→7→12→6. The final value is 6.',
-    wrongExplanation: 'The operation changes based on whether x is even or odd. The sequence is 7 → 14 → 7 → 12 → 6, so the answer is 6.',
-  },
-  {
-    code: 'def combine(a, b):\n    for i in range(2):\n        a += b\n        b -= 1\n    return a + b\n\nprint(combine(3, 5))',
-    steps: ['13', '14', '15', '16'],
-    correctIndex: 2,
-    explanation: 'First: a=8, b=4. Second: a=12, b=3. Returning a+b gives 15.',
-    wrongExplanation: 'Both variables change every iteration. After the two iterations, a is 12 and b is 3, so a + b equals 15.',
-  },
-  {
-    code: 'def run(x):\n    if x > 5:\n        x -= 2\n    for i in range(2):\n        x += i\n    if x % 2 == 0:\n        x //= 2\n    return x\n\nprint(run(8))',
-    steps: ['5', '6', '7', '8'],
-    correctIndex: 2,
-    explanation: '8 becomes 6. The loop adds 0 then 1, giving 7. Since 7 is odd, the final division does not happen.',
-    wrongExplanation: 'The final division only happens when the value is even. After 8 becomes 6, the loop changes it to 7, so the division is skipped.',
-  },
-]
-return pick(extremeQuestions)
-}
 
 function makeChoicePayload(difficulty: Difficulty): ChoicePayload {
   const easyQuestions = [
@@ -2683,16 +2028,16 @@ function timeLimitFor(difficulty: Difficulty) {
   return difficulty === 'easy' ? 30 : difficulty === 'medium' ? 25 : 20
 }
 
-export function generateMicrogame(difficulty: Difficulty, serial = 0, forcedFamily?: 'bubble' | 'choice' | 'match' | 'dodge' | 'boolean' | 'loop' | 'function' | 'complexity' | 'trace' | 'bug' | 'build' | 'loop-count' | 'algorithm'): MicrogameDefinition {
+export function generateMicrogame(difficulty: Difficulty, serial = 0, forcedFamily?: 'bubble' | 'choice' | 'match' | 'dodge' | 'boolean' | 'loop' | 'function' | 'complexity' | 'bug' | 'build' | 'loop-count' | 'algorithm'): MicrogameDefinition {
   const level = { easy: 1, medium: 2, hard: 3, extreme: 4 }[difficulty]
   const families =
     level === 1
       ? ['bubble', 'choice', 'match', 'dodge', 'boolean', 'loop', 'build', 'loop-count']
       : level === 2
-        ? ['bubble', 'bug', 'match', 'build', 'dodge', 'boolean', 'loop', 'function', 'trace', 'loop-count']
+        ? ['bubble', 'bug', 'match', 'build', 'dodge', 'boolean', 'loop', 'function', 'loop-count']
         : level === 3
-          ? ['bug', 'build', 'choice', 'match', 'dodge', 'trace', 'boolean', 'loop', 'function', 'complexity', 'loop-count', 'algorithm']
-          : ['bug', 'build', 'choice', 'match', 'bubble', 'dodge', 'trace', 'boolean', 'loop', 'function', 'complexity', 'loop-count', 'algorithm']
+          ? ['bug', 'build', 'choice', 'match', 'dodge', 'boolean', 'loop', 'function', 'complexity', 'loop-count', 'algorithm']
+          : ['bug', 'build', 'choice', 'match', 'bubble', 'dodge', 'boolean', 'loop', 'function', 'complexity', 'loop-count', 'algorithm']
 
   const family = forcedFamily ?? pick(families)
   const choiceControls = [
@@ -2728,11 +2073,6 @@ export function generateMicrogame(difficulty: Difficulty, serial = 0, forcedFami
       { input: 'left' as const, label: 'Move left' },
       { input: 'right' as const, label: 'Move right' },
       { input: 'cross' as const, label: 'Lock lane' },
-    ],
-    trace: [
-      { input: 'up' as const, label: 'Choose output' },
-      { input: 'down' as const, label: 'Choose output' },
-      { input: 'cross' as const, label: 'Lock answer' },
     ],
     boolean: choiceControls,
     loop: choiceControls,
@@ -2781,10 +2121,6 @@ export function generateMicrogame(difficulty: Difficulty, serial = 0, forcedFami
     return { id: uniqueId(`dodge-${serial}`), kind: 'dodge-code', mechanic: 'dodge', name: 'LANE LOGIC', description: 'Read the condition, dodge the crash, and lock the safe lane.', objective: difficulty === 'easy' ? 'Use the code to choose the safe lane.' : 'Evaluate every branch in order and choose the safe lane.', controls: [...controls.dodge], difficulty, timeLimit: timeLimitFor(difficulty), payload }
   }
 
-  if (family === 'trace') {
-    const payload = makeTracePayload(difficulty)
-    return { id: uniqueId(`trace-${serial}`), kind: 'trace-race', mechanic: 'trace', name: 'TRACE RACE', description: 'Follow the code before the call stack catches you.', objective: difficulty === 'easy' ? 'Predict the output.' : 'Predict the next meaningful state, not just the final output.', controls: [...controls.trace], difficulty, timeLimit: timeLimitFor(difficulty), payload }
-  }
 
 
   if (family === 'bug') {

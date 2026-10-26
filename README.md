@@ -84,7 +84,7 @@ The game lives in `code/CodingMayhem/mayhem_work`.
 
 ### Connecting the hardware
 1. Connect PS4 controller 1 by USB. For Two Player mode, also connect controller 2. USB is recommended over Bluetooth, because controller rumble generally only works over a wired connection.
-2. Start the mBot Python/BLE server on port 5001 and connect the mBot over Bluetooth. The game expects the server to provide `/robot/status`, `/robot/forward`, `/robot/backward` and `/robot/stop`.
+2. Start the mBot Python/BLE server on port 5001 and connect the mBot over Bluetooth. The game expects the server to provide `/robot/status`, `/robot/forward` and `/robot/stop`.
 3. The Ready Check screen verifies the controllers and safely tests the mBot with `/robot/stop`.
 4. Each player presses X to confirm they are READY. The Start button unlocks once every required system is ready.
 

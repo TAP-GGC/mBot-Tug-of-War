@@ -123,10 +123,11 @@ export interface SessionState {
   } | null
   /** Which players have acknowledged the latest round result. Tracked per player. */
   acknowledged: Partial<Record<PlayerId, boolean>>
-  winner: PlayerId | null
-  isOver: boolean
-  history: string[]
-
+    winner: PlayerId | null
+    /** Versus: winner detected by physical robot collision, pending confirmation. */
+    pendingRobotWinner: PlayerId | null
+    isOver: boolean
+    history: string[]
 
   robotMode: RobotMode
 }

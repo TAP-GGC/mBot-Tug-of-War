@@ -22,7 +22,7 @@ export function MicrogameScreen({
   children,
 }: MicrogameScreenProps) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-[clamp(0.5rem,1vh,1rem)]">
+    <div className="flex min-h-0 flex-1 flex-col gap-[clamp(0.25rem,0.7vh,0.625rem)]">
       <GameHUD
         session={session}
         remainingMs={remainingMs}
@@ -35,7 +35,7 @@ export function MicrogameScreen({
         className="arcade-panel stage-dots relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[2rem]"
       >
         {/* Game title */}
-        <div className="flex shrink-0 items-center justify-between border-b border-border/70 px-[clamp(1rem,2vw,1.5rem)] py-[clamp(0.5rem,1vh,0.75rem)]">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 px-[clamp(0.75rem,1.5vw,1.25rem)] py-[clamp(0.25rem,0.6vh,0.5rem)]">
           <h2 className="font-display text-lg uppercase text-accent">
             {microgame.name}
           </h2>
@@ -46,18 +46,16 @@ export function MicrogameScreen({
         </div>
 
         {/* Controller-first game viewport */}
-        <div className="min-h-0 flex-1 overflow-hidden">
-          <div className="flex h-full min-h-0 w-full items-center justify-center overflow-hidden">
-            <div
-              className="relative flex aspect-[4/3] h-full max-h-full w-auto max-w-full flex-col overflow-hidden"
-            >
-              {children}
-            </div>
-          </div>
-        </div>
+       <div className="relative min-h-0 flex-1 overflow-hidden">
+  <div className="absolute inset-0 flex min-h-0 w-full items-stretch justify-center overflow-hidden">
+    <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden">
+      {children}
+    </div>
+  </div>
+</div>
       </section>
 
-      <footer className="arcade-panel flex shrink-0 items-center justify-between gap-6 rounded-3xl px-[clamp(1rem,2vw,1.5rem)] py-[clamp(0.625rem,1vh,1rem)]">
+      <footer className="arcade-panel flex shrink-0 items-center justify-between gap-3 rounded-2xl px-[clamp(0.75rem,1.5vw,1.25rem)] py-[clamp(0.375rem,0.7vh,0.625rem)]">
         <div className="flex min-w-0 items-center gap-3">
           <Target
             className="size-5 shrink-0 text-primary"

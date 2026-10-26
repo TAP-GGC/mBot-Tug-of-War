@@ -30,7 +30,7 @@ function Status({
   detail: string
 }) {
   return (
-    <div className="arcade-panel flex items-center gap-4 rounded-3xl p-5">
+    <div className="arcade-panel flex items-center gap-3 rounded-2xl p-3">
       <div
         className={`flex size-12 shrink-0 items-center justify-center rounded-full ${
           ok
@@ -221,7 +221,13 @@ export function ReadyCheck() {
           xPressed &&
           !wasPressed &&
           !isControllerAssigned(pad.index)
-        ) {
+        ) 
+        
+        
+        
+        {
+
+          
           const nextPlayer =
             getNextAvailablePlayer()
 
@@ -308,11 +314,28 @@ if (
     }
   }, [versus])
 
-  const p1Ready = assignments[1] !== null
+ const [keyboardPlayers, setKeyboardPlayers] = useState({
+  1: false,
+  2: false,
+})
 
-  const p2Ready =
-    !versus || assignments[2] !== null
+const claimKeyboardPlayer = (player: 1 | 2) => {
+  if (player === 2 && !versus) return
+  if (assignments[player] !== null || keyboardPlayers[player]) return
 
+  setKeyboardPlayers((current) => ({
+    ...current,
+    [player]: true,
+  }))
+}
+
+
+
+const p1Ready =
+  assignments[1] !== null || keyboardPlayers[1]
+
+const p2Ready =
+  assignments[2] !== null || keyboardPlayers[2]
   /*
    * Robot readiness only matters when the user
    * selected Physical mBot mode.
@@ -322,9 +345,9 @@ if (
   (robotStatus.player1 && (!versus || robotStatus.player2))
 
   const allReady =
-    p1Ready &&
-    p2Ready &&
-    robotRequirementMet
+  p1Ready &&
+  (!versus || p2Ready) &&
+  robotRequirementMet
 
  /*
    * The press that confirms the last player must not also start the game, so
@@ -343,24 +366,39 @@ if (
     return () => window.clearTimeout(id)
   }, [allReady])
 
-    useGameInput((event) => {
-    if (event.input === 'cross' && allReady && startArmed) {
+   useEffect(() => {
+  const handleKeyDown = (event: KeyboardEvent) => {
+    event.preventDefault()
+
+if (!allReady) {
+  if (assignments[1] === null && !keyboardPlayers[1]) {
+    claimKeyboardPlayer(1)
+  } else if (
+    versus &&
+    assignments[2] === null &&
+    !keyboardPlayers[2]
+  ) {
+    claimKeyboardPlayer(2)
+  }
+
+  return
+}
+
+if (startArmed && robotRequirementMet) {
+  dispatch({ type: 'START_SESSION' })
+}
+
+    if (robotRequirementMet) {
       dispatch({ type: 'START_SESSION' })
     }
+  }
 
-    if (event.input === 'circle') {
-      dispatch({ type: 'GO_TO', screen: 'briefing' })
-    }
+  window.addEventListener('keydown', handleKeyDown)
 
-    // Left and right pick the robot mode, matching the order on screen.
-    if (event.input === 'left') {
-      selectRobotMode('physical')
-    }
-
-    if (event.input === 'right') {
-      selectRobotMode('virtual')
-    }
-  })   
+  return () => {
+    window.removeEventListener('keydown', handleKeyDown)
+  }
+}, [versus])
   /*
    * Keep these only to determine whether a
    * controller is currently connected.
@@ -391,7 +429,7 @@ if (
   void p2Pad
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-10 py-10">
+    <div className="mx-auto flex h-dvh min-h-0 w-full max-w-5xl flex-col overflow-hidden px-4 py-3 sm:px-6 sm:py-4">
       <ScreenHeader
         step="Pre-game Check"
         title="Ready Check"
@@ -404,18 +442,26 @@ if (
         }
       />
 
-      <div className="mx-auto mt-12 grid w-full max-w-3xl gap-4">
+      <div className="mx-auto mt-3 grid w-full max-w-3xl gap-2">
 
         {/* PLAYER 1 */}
-        <Status
-          ok={p1Ready}
-          label="Player 1"
-          detail={
-            p1Ready
-              ? 'Controller assigned to Player 1.'
-              : 'Press ✕ on a controller to claim Player 1.'
-          }
-        />
+<button
+  type="button"
+  onClick={() => claimKeyboardPlayer(1)}
+  className="w-full rounded-2xl text-left"
+>
+  <Status
+    ok={p1Ready}
+    label="Player 1"
+    detail={
+      p1Ready
+        ? keyboardPlayers[1]
+          ? 'Keyboard/mouse assigned to Player 1.'
+          : 'Controller assigned to Player 1.'
+        : 'Click here or press ✕ on a controller to join.'
+    }
+  />
+</button>
 
         {/* PLAYER 2 */}
         {versus && (
@@ -431,14 +477,14 @@ if (
         )}
 
         {/* ROBOT MODE */}
-        <div className="arcade-panel rounded-3xl p-5">
+        <div className="arcade-panel rounded-2xl p-3">
           <div className="flex items-start gap-4">
             <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
-              <Radio className="size-6" />
+              <Radio className="size-9" />
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="font-display text-lg uppercase">
+              <p className="font-display text-base uppercase">
                 Robot Mode
               </p>
 
@@ -447,11 +493,11 @@ if (
                 physical mBot or a virtual robot.
               </p>
 
-              <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="mt-2 grid grid-cols-2 gap-2">
                                 <button
                   type="button"
                   onClick={() => selectRobotMode('physical')}
-                  className={`rounded-2xl border px-4 py-4 text-left transition ${
+                  className={`rounded-xl border px-3 py-2 text-left transition ${
                     usePhysicalRobot
                       ? 'border-accent bg-accent/10'
                       : 'border-border bg-background/40 hover:bg-muted/40'
@@ -522,7 +568,7 @@ if (
       </div>
 
       {/* CONTROLLER / ROBOT HELP */}
-      <div className="mx-auto mt-8 flex max-w-3xl items-start gap-3 rounded-2xl border border-accent/30 bg-accent/5 p-4 text-sm text-muted-foreground">
+      <div className="mx-auto mt-2 flex max-w-3xl items-start gap-2 rounded-2xl border border-accent/30 bg-accent/5 p-2 text-xs text-muted-foreground">
         <Bluetooth className="mt-0.5 size-5 shrink-0 text-accent" />
 
         <p>
@@ -537,24 +583,21 @@ if (
         </p>
       </div>
 
-      <div className="mt-auto flex flex-col items-center gap-4 pt-10">
+      <div className="mt-auto flex flex-col items-center gap-2 pt-2">
 
-        <ArcadeButton
-          size="xl"
-          tone="accent"
-          disabled={!allReady}
-          onClick={() =>
-            dispatch({
-              type: 'START_SESSION',
-            })
-          }
-        >
-          <Play className="size-5 fill-current" />
-
-        {allReady
-            ? 'Start Mayhem'
-            : 'Waiting for All Systems'}
-        </ArcadeButton>
+      <ArcadeButton
+  size="xl"
+  tone="accent"
+  disabled={!allReady}
+  onClick={() => {
+    if (allReady && robotRequirementMet) {
+      dispatch({ type: 'START_SESSION' })
+    }
+  }}
+>
+  <Play className="size-5 fill-current" />
+  Start Mayhem
+</ArcadeButton>
 
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
           {allReady

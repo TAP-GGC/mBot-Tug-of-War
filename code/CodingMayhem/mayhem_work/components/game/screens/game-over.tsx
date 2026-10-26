@@ -144,20 +144,22 @@ if (event.input === 'down') {
   }))
 }
 })
+
 useEffect(() => {
   const player1Choice = playerChoices[1]
   const player2Choice = playerChoices[2]
 
-  if (
-    player1Choice === null ||
-    player2Choice === null ||
-    player1Choice !== player2Choice
-  ) {
-    return
-  }
+  const choice =
+    session?.mode === 'solo'
+      ? player1Choice
+      : player1Choice !== null && player1Choice === player2Choice
+        ? player1Choice
+        : null
 
-  if (player1Choice === 0) {
-    const restart = async () => {
+  if (choice === null) return
+
+  const restart = async () => {
+    if (choice === 0) {
       if (state.robotMode === 'physical') {
         try {
           await resetRobotRace()
@@ -167,13 +169,13 @@ useEffect(() => {
       }
 
       dispatch({ type: 'RESTART_SESSION' })
+    } else {
+      dispatch({ type: 'QUIT_TO_MENU' })
     }
-
-    void restart()
-  } else {
-    dispatch({ type: 'QUIT_TO_MENU' })
   }
-}, [playerChoices, state.robotMode, dispatch])
+
+  void restart()
+}, [playerChoices, session?.mode, state.robotMode, dispatch])
 
   if (!session) return null
 
@@ -322,95 +324,135 @@ useEffect(() => {
     What&apos;s Next?
   </p>
 
-  <div className="grid grid-cols-2 gap-5">
-    {/* PLAYER 1 */}
-    <div className="arcade-panel rounded-2xl border border-primary/30 p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <span className="font-display text-sm uppercase tracking-wider text-primary">
-          Player 1
-        </span>
+  
+<div className={`grid gap-5 ${isSolo ? 'grid-cols-1 max-w-sm mx-auto' : 'grid-cols-2'}`}>
+  {/* PLAYER 1 */}
+  <div className="arcade-panel rounded-2xl border border-primary/30 p-4">
+    <div className="mb-3 flex items-center justify-between">
+      <span className="font-display text-sm uppercase tracking-wider text-primary">
+        Player 1
+      </span>
 
-        <span
-          className={`text-[10px] font-bold uppercase tracking-wider ${
-            playerChoices[1] !== null
-              ? 'text-success'
-              : 'text-muted-foreground'
-          }`}
-        >
-          {playerChoices[1] !== null ? '🔒 Locked In' : 'Choose'}
-        </span>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <div
-          className={`rounded-xl border-2 px-4 py-3 text-center font-display text-sm uppercase transition-all ${
-            selected[1] === 0
-            ? playerChoices[1] === 0
-              ? 'border-success bg-success/15 text-success scale-105 shadow-[0_0_25px_var(--success)]'
-              : 'border-accent bg-accent/15 text-accent scale-[1.03] shadow-[0_0_18px_var(--accent)]'
-            : 'border-border text-muted-foreground opacity-50'
-          }`}
-        >
-          <RotateCcw className="mx-auto mb-1 size-4" />
-          Try Again
-        </div>
-
-        <div
-          className={`rounded-xl border-2 px-4 py-3 text-center font-display text-sm uppercase transition-all ${
-            selected[1] === 1
-              ? 'border-primary bg-primary/15 text-primary scale-[1.03] shadow-[0_0_18px_var(--primary)]'
-              : 'border-border text-muted-foreground opacity-50'
-          }`}
-        >
-          <Home className="mx-auto mb-1 size-4" />
-          Main Menu
-        </div>
-      </div>
+      <span
+        className={`text-[10px] font-bold uppercase tracking-wider ${
+          playerChoices[1] !== null
+            ? 'text-success'
+            : 'text-muted-foreground'
+        }`}
+      >
+        {playerChoices[1] !== null ? '🔒 Locked In' : 'Choose'}
+      </span>
     </div>
 
-    {/* PLAYER 2 */}
-    <div className="arcade-panel rounded-2xl border border-secondary/30 p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <span className="font-display text-sm uppercase tracking-wider text-secondary">
-          Player 2
-        </span>
+    <div className="flex flex-col gap-2">
+     
 
-        <span
-          className={`text-[10px] font-bold uppercase tracking-wider ${
-            playerChoices[2] !== null
-              ? 'text-success'
-              : 'text-muted-foreground'
-          }`}
-        >
-          {playerChoices[2] !== null ? '🔒 Locked In' : 'Choose'}
-        </span>
-      </div>
+<button
+  type="button"
+  disabled={playerChoices[1] !== null}
+  onClick={() => {
+    setSelected((current) => ({ ...current, 1: 0 }))
+    setPlayerChoices((current) => ({ ...current, 1: 0 }))
+  }}
+  className={`cursor-pointer rounded-xl border-2 px-4 py-3 text-center font-display text-sm uppercase transition-all duration-150 hover:border-accent hover:bg-accent/20 hover:text-accent hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+    selected[1] === 0
+      ? playerChoices[1] === 0
+        ? 'border-success bg-success/15 text-success shadow-[0_0_25px_var(--success)]'
+        : 'border-accent bg-accent/5 text-accent'
+      : 'border-border text-muted-foreground opacity-80'
+  }`}
+>
+  <RotateCcw className="mx-auto mb-1 size-4" />
+  Try Again
+</button>
 
-      <div className="flex flex-col gap-2">
-        <div
-          className={`rounded-xl border-2 px-4 py-3 text-center font-display text-sm uppercase transition-all ${
-            selected[2] === 0
-              ? 'border-accent bg-accent/15 text-accent scale-[1.03] shadow-[0_0_18px_var(--accent)]'
-              : 'border-border text-muted-foreground opacity-50'
-          }`}
-        >
-          <RotateCcw className="mx-auto mb-1 size-4" />
-          Try Again
-        </div>
+<button
+  type="button"
+  disabled={playerChoices[1] !== null}
+  onClick={() => {
+    if (session?.mode === 'solo') {
+      dispatch({ type: 'QUIT_TO_MENU' })
+      return
+    }
 
-        <div
-          className={`rounded-xl border-2 px-4 py-3 text-center font-display text-sm uppercase transition-all ${
-            selected[2] === 1
-              ? 'border-primary bg-primary/15 text-primary scale-[1.03] shadow-[0_0_18px_var(--primary)]'
-              : 'border-border text-muted-foreground opacity-50'
-          }`}
-        >
-          <Home className="mx-auto mb-1 size-4" />
-          Main Menu
-        </div>
-      </div>
+    setSelected((current) => ({ ...current, 1: 1 }))
+    setPlayerChoices((current) => ({ ...current, 1: 1 }))
+  }}
+  className={`rounded-xl border-2 px-4 py-3 text-center font-display text-sm uppercase transition-all hover:border-primary hover:bg-primary/15 hover:text-primary hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+    selected[1] === 1
+      ? 'border-primary bg-primary/15 text-primary scale-[1.03] shadow-[0_0_18px_var(--primary)]'
+      : 'border-border text-muted-foreground opacity-70'
+  }`}
+>
+  <Home className="mx-auto mb-1 size-4" />
+  Main Menu
+</button>
     </div>
   </div>
+
+  {!isSolo && (
+    <>
+      {/* PLAYER 2 */}
+      <div className="arcade-panel rounded-2xl border border-secondary/30 p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <span className="font-display text-sm uppercase tracking-wider text-secondary">
+            Player 2
+          </span>
+
+          <span
+            className={`text-[10px] font-bold uppercase tracking-wider ${
+              playerChoices[2] !== null
+                ? 'text-success'
+                : 'text-muted-foreground'
+            }`}
+          >
+            {playerChoices[2] !== null ? '🔒 Locked In' : 'Choose'}
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          
+<button
+  type="button"
+  disabled={playerChoices[2] !== null}
+  onClick={() =>
+    setPlayerChoices((current) => ({ ...current, 2: 0 }))
+  }
+  className={`rounded-xl border-2 px-4 py-3 text-center font-display text-sm uppercase transition-all ${
+    selected[2] === 0
+      ? playerChoices[2] === 0
+        ? 'border-success bg-success/15 text-success scale-105 shadow-[0_0_25px_var(--success)]'
+        : 'border-accent bg-accent/15 text-accent scale-[1.03] shadow-[0_0_18px_var(--accent)]'
+      : 'border-border text-muted-foreground opacity-50'
+  }`}
+>
+  <RotateCcw className="mx-auto mb-1 size-4" />
+  Try Again
+</button>
+
+
+          
+<button
+  type="button"
+  disabled={playerChoices[2] !== null}
+  onClick={() =>
+    setPlayerChoices((current) => ({ ...current, 2: 1 }))
+  }
+  className={`rounded-xl border-2 px-4 py-3 text-center font-display text-sm uppercase transition-all ${
+    selected[2] === 1
+      ? 'border-primary bg-primary/15 text-primary scale-[1.03] shadow-[0_0_18px_var(--primary)]'
+      : 'border-border text-muted-foreground opacity-50'
+  }`}
+>
+  <Home className="mx-auto mb-1 size-4" />
+  Main Menu
+</button>
+
+        </div>
+      </div>
+    </>
+  )}
+</div>
 
   <p className="mt-4 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
     ↑ ↓ Select &nbsp; • &nbsp; ✕ Confirm

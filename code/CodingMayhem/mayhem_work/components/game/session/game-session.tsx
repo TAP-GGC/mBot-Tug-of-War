@@ -356,8 +356,6 @@ function PlayPhase({ session, paused }: { session: SessionState; paused: boolean
                   ? 'function'
                   : session.microgame.kind === 'complexity-crash'
                     ? 'complexity'
-                    : session.microgame.kind === 'trace-race'
-                      ? 'trace'
                       : session.microgame.kind === 'bug-hunt'
                         ? 'bug'
                         : session.microgame.kind === 'code-build'
@@ -429,7 +427,7 @@ function PlayPhase({ session, paused }: { session: SessionState; paused: boolean
   const failed = session.phase === 'result' && session.lastRound?.outcome !== 'success'
 
   return (
-    <div className={cn('flex flex-1 flex-col', failed && 'animate-shake')}>
+    <div className={cn('flex min-h-0 flex-1 flex-col', failed && 'animate-shake')}>
       <MicrogameScreen session={session} microgame={session.microgame} remainingMs={remaining} onPause={() => dispatch({ type: 'OPEN_OVERLAY', overlay: 'pause' })}>
         {session.mode === 'versus' ? (
           sharedVersus ? (
@@ -558,7 +556,7 @@ export function GameSession() {
   const roundKey = `${session.id}-${session.round}`
 
   return (
-    <div className="relative z-10 mx-auto flex h-[100dvh] w-full max-w-[1600px] flex-col overflow-hidden px-[clamp(1rem,3vw,3rem)] py-[clamp(0.75rem,2vh,1.5rem)] pointer-events-auto">
+    <div className="relative z-10 mx-auto flex h-dvh min-h-0 w-full max-w-[1600px] flex-col overflow-hidden px-[clamp(0.75rem,2vw,2rem)] py-[clamp(0.375rem,1vh,0.75rem)] pointer-events-auto">
       {session.mode === 'versus' &&
         session.matchStartedAt !== null &&
         !session.isOver && (
