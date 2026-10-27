@@ -4,6 +4,7 @@ import { Pause } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import type { SessionState } from '@/lib/game/types'
+import { useGame } from '@/lib/game/game-context'
 import { DifficultyBadge } from '../difficulty-badge'
 import { RobotStatus } from '../robot-status'
 
@@ -63,6 +64,8 @@ interface GameHUDProps {
 
 export function GameHUD({ session, remainingMs, totalMs, onPause }: GameHUDProps) {
   const isSolo = session.mode === 'solo'
+  const { state } = useGame()
+  const langBadge = state.language === 'java' ? 'Java' : 'Py'
 
   return (
     <header className="arcade-panel flex items-center gap-6 rounded-3xl px-6 py-4">
@@ -88,8 +91,18 @@ export function GameHUD({ session, remainingMs, totalMs, onPause }: GameHUDProps
         {isSolo && (
           <div className="flex flex-col gap-1">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Difficulty</span>
-            <DifficultyBadge difficulty={session.difficulty} />
+            <div className="flex items-center gap-2">
+              <DifficultyBadge difficulty={session.difficulty} />
+              <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-muted-foreground">
+                {langBadge}
+              </span>
+            </div>
           </div>
+        )}
+        {!isSolo && (
+          <span className="mt-2 self-start rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-muted-foreground">
+            {langBadge}
+          </span>
         )}
       </div>
 

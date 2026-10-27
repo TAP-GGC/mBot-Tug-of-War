@@ -3,6 +3,7 @@ import { getNextMicrogame } from './microgame-source'
 import { generateMicrogame } from './challenges'
 import { setRobotColor } from './robot-connection'
 import type {
+  CodingLanguage,
   Difficulty,
   GameMode,
   GameState,
@@ -22,6 +23,7 @@ export type GameAction =
   | { type: 'SELECT_MODE'; mode: GameMode }
   | { type: 'SELECT_DIFFICULTY'; difficulty: Difficulty }
   | { type: 'SET_ROBOT_MODE'; robotMode: RobotMode }
+  | { type: 'SET_LANGUAGE'; language: CodingLanguage }
   | { type: 'START_SESSION' }
   | { type: 'RESTART_SESSION' }
   | { type: 'SET_DEV_CONTROLLER_READY'; value: boolean }
@@ -48,9 +50,25 @@ export const initialGameState: GameState = {
   mode: null,
   difficulty: null,
   robotMode: 'physical',
+  language: 'python',
   session: null,
   isDevSession: false,
   devControllerReady: false,
+}
+
+/** localStorage key for the last chosen coding language. */
+export const LANGUAGE_STORAGE_KEY = 'pmm:language'
+
+export function storedLanguage(): CodingLanguage {
+  if (typeof window === 'undefined') return 'python'
+
+  try {
+    const value = window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
+
+    return value === 'java' || value === 'python' ? value : 'python'
+  } catch {
+    return 'python'
+  }
 }
 
 function newSessionId() {
@@ -61,6 +79,7 @@ function freshSession(
   mode: GameMode,
   difficulty: Difficulty,
   robotMode: RobotMode,
+  language: CodingLanguage,
   microgame: MicrogameDefinition,
 ): SessionState {
   return {
@@ -68,6 +87,7 @@ function freshSession(
     matchStartedAt: null,
     mode,
     difficulty,
+    language,
     round: 1,
     phase: 'intro',
     microgame,
@@ -90,14 +110,15 @@ function freshSession(
   }
 }
 
-function createSession(mode: GameMode, difficulty: Difficulty, robotMode: RobotMode): SessionState {
-  return freshSession(mode, difficulty, robotMode, getNextMicrogame(difficulty, []))
+function createSession(mode: GameMode, difficulty: Difficulty, robotMode: RobotMode, language: CodingLanguage): SessionState {
+  return freshSession(mode, difficulty, robotMode, language, getNextMicrogame(difficulty, [], language))
 }
 
 function createDevSession(
   mode: GameMode,
   difficulty: Difficulty,
   robotMode: RobotMode,
+  language: CodingLanguage,
   serial: number,
   family: string,
 ): SessionState {
@@ -105,8 +126,9 @@ function createDevSession(
     difficulty,
     serial,
     family as Parameters<typeof generateMicrogame>[2],
+    language,
   )
-  return freshSession(mode, difficulty, robotMode, microgame)
+  return freshSession(mode, difficulty, robotMode, language, microgame)
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -121,6 +143,12 @@ function resolveSoloRound(session: SessionState, result: RoundResult): SessionSt
     : clamp(robotBefore - RULES.solo.pull, 0, 100)
   const streak = success ? session.streak + 1 : 0
 
+  /*
+   * A winning answer that pushes the robot all the way to
+   * 100% safety ends the session immediately.
+   */
+  const won = robot >= 100
+
   return {
     ...session,
     phase: 'result',
@@ -131,7 +159,8 @@ function resolveSoloRound(session: SessionState, result: RoundResult): SessionSt
     robot,
     lastRound: { ...result, robotBefore, robotAfter: robot },
     acknowledged: {},
-    isOver: robot <= 0,
+    winner: won ? 1 : session.winner,
+    isOver: won || robot <= 0,
   }
 }
 
@@ -183,7 +212,7 @@ function finishVersusRound(
 }
 
 function advanceToNextRound(session: SessionState): SessionState {
-  const microgame = getNextMicrogame(session.difficulty, session.history)
+  const microgame = getNextMicrogame(session.difficulty, session.history, session.language)
   return {
     ...session,
     round: session.round + 1,
@@ -208,8 +237,23 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'SELECT_DIFFICULTY':
       return { ...state, difficulty: action.difficulty, screen: 'briefing' }
 
-    case 'SET_ROBOT_MODE':
-      return { ...state, robotMode: action.robotMode }
+  case 'SET_ROBOT_MODE':
+    return { ...state, robotMode: action.robotMode }
+
+  case 'SET_LANGUAGE': {
+    try {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, action.language)
+    } catch {
+      // Private-mode or storage-denied; the toggle simply will not persist.
+    }
+
+    /*
+     * Language swaps re-brand the shell and the generators; leaving an
+     * active session running across a language change would mix twins.
+     * Returning to the menu keeps everything coherent.
+     */
+    return { ...state, language: action.language, screen: 'menu', session: null, isDevSession: false }
+  }
 
     case 'START_SESSION': {
       
@@ -223,7 +267,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ...state,
         screen: 'session',
         overlay: null,
-        session: createSession(state.mode, state.difficulty, state.robotMode),
+        session: createSession(state.mode, state.difficulty, state.robotMode, state.language),
       }
     }
 
@@ -238,7 +282,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
   const microgame = state.isDevSession
     ? session.microgame
-    : getNextMicrogame(session.difficulty, [])
+    : getNextMicrogame(session.difficulty, [], session.language)
 
   return {
     ...state,
@@ -248,6 +292,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       session.mode,
       session.difficulty,
       session.robotMode,
+      session.language,
       microgame,
     ),
   }
@@ -261,6 +306,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           action.mode,
           action.difficulty,
           state.robotMode,
+          state.language,
           action.serial,
           action.family,
         ),

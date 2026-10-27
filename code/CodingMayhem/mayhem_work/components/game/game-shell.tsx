@@ -3,6 +3,7 @@
 import { GameProvider, useGame } from '@/lib/game/game-context'
 import { MusicProvider } from '@/lib/game/music'
 import { useGameInput } from '@/lib/game/input'
+import { useEffect, useState } from 'react'
 import { ArcadeBackground } from './arcade-background'
 import { QuitConfirmation, RestartConfirmation } from './overlays/confirm-dialogs'
 import { HelpOverlay } from './overlays/help-overlay'
@@ -18,7 +19,6 @@ import { ReadyCheck } from './screens/ready-check'
 import { Tutorial } from './screens/tutorial'
 import { GameSession } from './session/game-session'
 import { DevLab } from './screens/dev-lab'
-import { useEffect, useState } from 'react'
 
 
 function ActiveScreen() {

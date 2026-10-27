@@ -97,6 +97,7 @@ export interface SessionState {
   matchStartedAt: number | null
   mode: GameMode
   difficulty: Difficulty
+  language: CodingLanguage
   round: number
   phase: SessionPhase
   microgame: MicrogameDefinition
@@ -148,6 +149,8 @@ export type Overlay = 'pause' | 'help' | 'quit' | 'restart' | 'settings' | null
 
 export type RobotMode = 'physical' | 'virtual'
 
+export type CodingLanguage = 'python' | 'java'
+
 export interface GameState {
   screen: Screen
   overlay: Overlay
@@ -155,6 +158,7 @@ export interface GameState {
   mode: GameMode | null
   difficulty: Difficulty | null
   robotMode: RobotMode
+  language: CodingLanguage
   session: SessionState | null
   isDevSession: boolean
   devControllerReady: boolean

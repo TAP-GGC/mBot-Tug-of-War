@@ -181,12 +181,15 @@ useEffect(() => {
 
   const isSolo = session.mode === 'solo'
   const winner = session.winner
+  const soloWon = isSolo && winner === 1
 
   const winnerColor =
     winner === 2 ? 'var(--secondary)' : 'var(--primary)'
 
   const headlineColor = isSolo
-    ? 'var(--danger)'
+    ? soloWon
+      ? 'var(--success)'
+      : 'var(--danger)'
     : winnerColor
 
   return (
@@ -198,8 +201,8 @@ useEffect(() => {
           {isSolo ? (
             <RobotSprite
               size="md"
-              mood="angry"
-              className="animate-shake"
+              mood={soloWon ? 'normal' : 'angry'}
+              className={soloWon ? 'animate-bob' : 'animate-shake'}
             />
           ) : (
             <Crown
@@ -230,12 +233,18 @@ useEffect(() => {
       } as CSSProperties
     }
   >
-    {isSolo ? 'Game Over' : `Player ${winner ?? 1} Wins`}
+    {isSolo
+      ? soloWon
+        ? 'Mayhem Conquered'
+        : 'Game Over'
+      : `Player ${winner ?? 1} Wins`}
   </h1>
 
   <p className="mt-3 max-w-xl font-display text-base uppercase tracking-wider text-foreground md:text-lg">
     {isSolo
-      ? 'The mBot got you!'
+      ? soloWon
+        ? 'You kept the mBot 100% safe!'
+        : 'The mBot got you!'
       : 'The mBot has been pulled across the line!'}
   </p>
 </div>

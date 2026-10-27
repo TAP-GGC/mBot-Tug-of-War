@@ -17,7 +17,7 @@ import type {
   LoopCountPayload,
   AlgorithmArenaPayload,
 } from '@/lib/game/challenges'
-import type { Difficulty,ControlInput, MicrogameProps, PlayerId, RoundResult } from '@/lib/game/types'
+import type { Difficulty, ControlInput, GameInput, MicrogameProps, PlayerId, RoundResult } from '@/lib/game/types'
 import { ControllerGlyph } from '../controller-glyph'
 
 const CHOICE_INPUTS = ['cross', 'circle', 'square', 'triangle'] as const
@@ -115,6 +115,13 @@ export function BugHuntMicrogame({ definition, mode, active, player, onResolve }
   const bugs = payload.bugIndices?.length ? payload.bugIndices : [payload.bugIndex]
   const complete = found.length === bugs.length
 
+  // Keep the selected line visible when the list scrolls (long extreme programs).
+  const lineRefs = useRef<(HTMLButtonElement | null)[]>([])
+
+  useEffect(() => {
+    lineRefs.current[selected]?.scrollIntoView({ block: 'nearest' })
+  }, [selected])
+
   const submit = (playerId: PlayerId = 1) => {
     if (!active || complete || found.includes(selected)) return
     const correct = bugs.includes(selected)
@@ -153,8 +160,8 @@ export function BugHuntMicrogame({ definition, mode, active, player, onResolve }
   }, active)
 
   return (
-    <div className="flex flex-1 flex-col justify-center gap-5 p-8">
-      <div className="flex items-center justify-between">
+    <div className="flex min-h-0 flex-1 flex-col justify-center gap-5 p-[clamp(0.5rem,1.5vw,2rem)]">
+      <div className="flex shrink-0 items-center justify-between">
         <div>
           <p className="font-display text-xs uppercase tracking-[0.2em] text-danger">Threat detected</p>
           <h3 className="font-display mt-1 text-3xl uppercase">{bugs.length > 1 ? 'Find every broken line' : 'Which line is broken?'}</h3>
@@ -163,18 +170,21 @@ export function BugHuntMicrogame({ definition, mode, active, player, onResolve }
         <div className="rounded-xl bg-danger/10 px-4 py-2 font-mono text-sm text-danger">SELECT → MARK</div>
       </div>
 
-      <div className="mx-auto w-full max-w-4xl space-y-2">
+      <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-2 overflow-y-auto py-1">
         {payload.code.map((line, i) => {
           const isSelected = selected === i
           const isFound = found.includes(i)
           return (
             <button
               key={`${line}-${i}`}
+              ref={(element) => {
+                lineRefs.current[i] = element
+              }}
               type="button"
               disabled={!active || isFound || complete}
               onClick={() => setSelected(i)}
               className={cn(
-                'flex w-full items-center gap-4 rounded-xl border-2 px-5 py-4 text-left font-mono text-lg transition-all',
+                'flex shrink-0 items-center gap-4 rounded-xl border-2 px-5 py-3 text-left font-mono text-[clamp(0.8rem,1vw+0.35vh,1.125rem)] transition-all',
                 isFound
                   ? 'border-success bg-success/15 opacity-60'
                   : isSelected
@@ -182,9 +192,9 @@ export function BugHuntMicrogame({ definition, mode, active, player, onResolve }
                     : 'border-border bg-surface/70 hover:border-primary/50',
               )}
             >
-              <span className="w-8 text-right text-muted-foreground">{i + 1}</span>
-              <span className="flex-1">{line}</span>
-              {isFound && <span className="font-display text-success">FOUND</span>}
+              <span className="w-8 shrink-0 text-right text-muted-foreground">{i + 1}</span>
+              <span className="flex-1 truncate">{line}</span>
+              {isFound && <span className="font-display shrink-0 text-success">FOUND</span>}
             </button>
           )
         })}
@@ -194,13 +204,86 @@ export function BugHuntMicrogame({ definition, mode, active, player, onResolve }
         type="button"
         disabled={!active || complete || found.includes(selected)}
         onClick={() => submit(player ?? 1)}
-        className="arcade-btn mx-auto rounded-2xl px-10 py-3 font-display uppercase"
+        className="arcade-btn mx-auto shrink-0 rounded-2xl px-10 py-3 font-display uppercase"
         style={{ '--btn-color': 'var(--danger)', '--btn-fg': 'var(--on-color)' } as CSSProperties}
       >
         <ControllerGlyph input="cross" size="sm" /> {bugs.length > 1 ? 'Mark Bug' : 'Submit Line'}
       </button>
     </div>
   )
+}
+
+/*
+ * Code-build grid navigation.
+ *
+ * The block grid is 2 columns wide, and difficulties use odd counts
+ * (5 blocks on Java easy, 5/9/13 lines across Java levels), so the final
+ * row can have a single real cell. Navigation moves on a single ordinal
+ * line with wrap-around, and skips blocks that were already placed, so
+ * the cursor always rests on a selectable block as long as one exists.
+ */
+const BUILD_GRID_COLUMNS = 2
+
+const BUILD_NAV_STEPS: Partial<Record<GameInput, number>> = {
+  left: -1,
+  right: 1,
+  up: -BUILD_GRID_COLUMNS,
+  down: BUILD_GRID_COLUMNS,
+}
+
+function moveBuildCursor(
+  currentIndex: number,
+  input: GameInput,
+  used: number[],
+  length: number,
+): number {
+  const step = BUILD_NAV_STEPS[input]
+
+  if (step === undefined) {
+    return currentIndex
+  }
+
+  /*
+   * Wrapped directional walk: stride in `step` chunks modulo the list
+   * length until an unused block is found. A stride that shares a factor
+   * with the list length (e.g. 2-strides over 6 blocks) can never wrap
+   * across the whole list, so fall back to a stride of 1 in that case.
+   */
+  let stride = Math.abs(step) % length || 1
+
+  {
+    const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
+    if (gcd(stride, length) !== 1) {
+      stride = 1
+    }
+  }
+
+  const direction = step < 0 ? -1 : 1
+
+  let index = currentIndex
+
+  for (let hop = 0; hop < length * stride; hop += 1) {
+    index = (index + direction * stride + length) % length
+
+    if (!used.includes(index)) {
+      return index
+    }
+  }
+
+  return currentIndex
+}
+
+/** First unused block at or after `from` (wrap-around), else `from`. */
+function nextUnusedBuildBlock(from: number, used: number[], length: number): number {
+  for (let offset = 0; offset < length; offset += 1) {
+    const index = (from + offset) % length
+
+    if (!used.includes(index)) {
+      return index
+    }
+  }
+
+  return from
 }
 
 export function CodeBuildMicrogame({
@@ -318,9 +401,14 @@ const resolvedRef = useRef<Record<BuildPlayer, boolean>>({
       [p]: next,
     }))
 
+    /*
+     * Move the cursor onto the next still-usable block instead of leaving
+     * it parked on the one just placed (now dimmed): double-✕ presses and
+     * continue flicks stay responsive.
+     */
     setSelectedBlocks((prev) => ({
       ...prev,
-      [p]: index,
+      [p]: nextUnusedBuildBlock(index, next, payload.blocks.length),
     }))
 
     // Still building.
@@ -392,9 +480,8 @@ const resolvedRef = useRef<Record<BuildPlayer, boolean>>({
   if (p !== 1 && p !== 2) return
   if (finished[p]) return
 
-      if (p !== 1 && p !== 2) return
-
       const blocks = payload.blocks
+
       if (
         event.input === 'up' ||
         event.input === 'down' ||
@@ -402,42 +489,26 @@ const resolvedRef = useRef<Record<BuildPlayer, boolean>>({
         event.input === 'right'
       ) {
         setSelectedBlocks((prev) => {
-          const current = prev[p]
-          const columns = 2
-          const rows = Math.ceil(blocks.length / columns)
-
-          let row = Math.floor(current / columns)
-          let column = current % columns
-
-          if (event.input === 'up') {
-            row = Math.max(0, row - 1)
-          }
-
-          if (event.input === 'down') {
-            row = Math.min(rows - 1, row + 1)
-          }
-
-          if (event.input === 'left') {
-            column = Math.max(0, column - 1)
-          }
-
-          if (event.input === 'right') {
-            column = Math.min(columns - 1, column + 1)
-          }
-
-          let next = row * columns + column
-
-          // Don't land on an empty spot in the final row.
-          if (next >= blocks.length) {
-            next = blocks.length - 1
-          }
+          /*
+           * sequencesRef stays current across events, so the cursor
+           * can skip blocks that were already placed.
+           */
+          const next = moveBuildCursor(
+            prev[p],
+            event.input,
+            sequencesRef.current[p],
+            blocks.length,
+          )
 
           return {
             ...prev,
             [p]: next,
           }
         })
+
+        return
       }
+
       if (event.input === 'cross') {
         place(
           selectedBlocks[p],
@@ -1029,8 +1100,8 @@ useGameInput((event) => {
   const remainingSeconds = Math.ceil(attemptRemaining / 1000)
 
   return (
-    <div className="grid flex-1 grid-cols-2 gap-8 p-8">
-      <div className="col-span-2 flex items-center justify-between rounded-2xl border border-border bg-surface/60 px-5 py-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-[clamp(0.5rem,1.2vh,1rem)] p-[clamp(0.5rem,1.2vw,2rem)]">
+      <div className="col-span-2 flex shrink-0 items-center justify-between rounded-2xl border border-border bg-surface/60 px-5 py-3">
         <div>
           <p className="font-display text-xs uppercase tracking-[0.2em] text-accent">Match Attack</p>
           <p className="text-xs text-muted-foreground">Wrong match or timer expiry costs one mistake. You get five.</p>
@@ -1044,25 +1115,27 @@ useGameInput((event) => {
         </div>
       </div>
 
-      <div className="space-y-3">
-        <p className="font-display text-xs uppercase tracking-[0.2em] text-primary">Concepts</p>
-        {payload.left.map((item, i) => (
-          <button key={item} type="button" disabled={!active || matched.includes(i)} onClick={() => { if (!active || matched.includes(i)) return; setSelectedLeft(i); setSelectedRight(null); setMatchSide('right') }} className={cn('flex w-full items-center justify-between rounded-2xl border-2 px-5 py-5 font-mono transition-all', matched.includes(i) && 'border-success bg-success/10 opacity-50', selectedLeft === i && !matched.includes(i) ? 'border-accent bg-accent/10 -translate-x-1 ring-2 ring-accent/20' : 'border-border bg-surface/70')}>
-            <span>{item}</span>{matched.includes(i) && <span className="font-display text-success">✓</span>}
-          </button>
-        ))}
-      </div>
-      <div className="space-y-3">
-        <p className="font-display text-xs uppercase tracking-[0.2em] text-secondary">{selectedLeft === null ? 'Select a concept first' : 'Choose its match'}</p>
-        {payload.right.map((item, i) => {
-          const isMatched = matched.includes(payload.pairs.indexOf(i))
-          return <button key={item} type="button" disabled={!active || selectedLeft === null || isMatched} onClick={() => {
-  if (!active || selectedLeft === null || isMatched) return
+      <div className="flex min-h-0 flex-1 gap-[clamp(0.5rem,1.5vw,2rem)]">
+        <div className="flex min-h-0 flex-1 flex-col gap-[clamp(0.25rem,0.8vh,0.75rem)] overflow-y-auto">
+          <p className="shrink-0 font-display text-xs uppercase tracking-[0.2em] text-primary">Concepts</p>
+          {payload.left.map((item, i) => (
+            <button key={item} type="button" disabled={!active || matched.includes(i)} onClick={() => { if (!active || matched.includes(i)) return; setSelectedLeft(i); setSelectedRight(null); setMatchSide('right') }} className={cn('flex min-h-[2.25rem] w-full flex-1 items-center justify-between rounded-2xl border-2 px-[clamp(0.5rem,1.5vw,1.25rem)] text-left text-[clamp(0.72rem,0.9vw+0.35vh,1rem)] font-mono transition-all', matched.includes(i) && 'border-success bg-success/10 opacity-50', selectedLeft === i && !matched.includes(i) ? 'border-accent bg-accent/10 -translate-x-1 ring-2 ring-accent/20' : 'border-border bg-surface/70')}>
+              <span className="truncate">{item}</span>{matched.includes(i) && <span className="font-display text-success">✓</span>}
+            </button>
+          ))}
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-[clamp(0.25rem,0.8vh,0.75rem)] overflow-y-auto">
+          <p className="shrink-0 font-display text-xs uppercase tracking-[0.2em] text-secondary">{selectedLeft === null ? 'Select a concept first' : 'Choose its match'}</p>
+          {payload.right.map((item, i) => {
+            const isMatched = matched.includes(payload.pairs.indexOf(i))
+            return <button key={item} type="button" disabled={!active || selectedLeft === null || isMatched} onClick={() => {
+              if (!active || selectedLeft === null || isMatched) return
 
-  chooseRight(i, player ?? 1)
+              chooseRight(i, player ?? 1)
 
-}} className={cn('flex w-full rounded-2xl border-2 px-5 py-5 font-mono transition-all', isMatched && 'border-success bg-success/10 opacity-50', selectedRight === i && selectedLeft !== null && !isMatched ? 'border-accent bg-accent/10 translate-x-1 ring-2 ring-accent/20' : 'border-border bg-surface/70 hover:translate-x-1 hover:border-secondary')}>{item}</button>
-        })}
+            }} className={cn('flex min-h-[2.25rem] w-full flex-1 items-center rounded-2xl border-2 px-[clamp(0.5rem,1.5vw,1.25rem)] text-left text-[clamp(0.72rem,0.9vw+0.35vh,1rem)] font-mono transition-all', isMatched && 'border-success bg-success/10 opacity-50', selectedRight === i && selectedLeft !== null && !isMatched ? 'border-accent bg-accent/10 translate-x-1 ring-2 ring-accent/20' : 'border-border bg-surface/70 hover:translate-x-1 hover:border-secondary')}><span className="truncate">{item}</span></button>
+          })}
+        </div>
       </div>
     </div>
   )
@@ -2051,5 +2124,5 @@ export function FunctionForgeMicrogame({ definition, active, player, onResolve }
 export function ComplexityCrashMicrogame({ definition, active, player, onResolve }: MicrogameProps<ComplexityPayload>) {
   const { payload } = definition
   const { selected, choose } = useLearningChoice(payload, active, player, onResolve)
-  return <div className="flex flex-1 flex-col justify-center gap-7 p-8"><div className="text-center"><p className="font-display text-sm uppercase tracking-[0.2em] text-danger">COMPLEXITY CRASH</p><h3 className="font-display mt-2 text-3xl uppercase">How fast does this code grow?</h3></div><CodeBlock code={payload.code} /><div className="grid grid-cols-2 gap-4 mx-auto w-full max-w-4xl">{payload.options.map((o,i)=><button key={o} type="button" disabled={!active || selected!==null} onClick={()=>choose(i)} className={cn('rounded-2xl border-2 p-6 font-mono text-2xl transition-all hover:-translate-y-1', selected===i?'border-accent bg-accent/10':'border-border bg-surface/70')}>{o}</button>)}</div></div>
+  return <div className="flex min-h-0 flex-1 flex-col justify-center gap-[clamp(0.5rem,1.5vh,1.75rem)] p-[clamp(0.5rem,1.5vw,2rem)] overflow-y-auto"><div className="shrink-0 text-center"><p className="font-display text-sm uppercase tracking-[0.2em] text-danger">COMPLEXITY CRASH</p><h3 className="font-display mt-2 text-3xl uppercase">How fast does this code grow?</h3></div><CodeBlock code={payload.code} /><div className="grid grid-cols-2 gap-4 mx-auto w-full max-w-4xl shrink-0">{payload.options.map((o,i)=><button key={o} type="button" disabled={!active || selected!==null} onClick={()=>choose(i)} className={cn('rounded-2xl border-2 p-4 font-mono text-[clamp(1rem,1.6vw,1.5rem)] transition-all hover:-translate-y-1', selected===i?'border-accent bg-accent/10':'border-border bg-surface/70')}>{o}</button>)}</div></div>
 }

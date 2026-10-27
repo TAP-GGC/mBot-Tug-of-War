@@ -52,13 +52,13 @@ function Panel({
   )
 }
 
-function StepWelcome() {
+function StepWelcome({ languageName }: { languageName: string }) {
   return (
     <div className="flex flex-col items-center text-center">
       <RobotSprite size="lg" className="animate-bob" />
       <h2 className="font-display mt-6 text-4xl uppercase text-accent">Welcome!</h2>
       <p className="mx-auto mt-5 max-w-xl text-balance text-xl leading-relaxed text-foreground">
-        This is a game about reading small pieces of Python code.
+        This is a game about reading small pieces of {languageName} code.
       </p>
       <p className="mx-auto mt-4 max-w-xl text-balance text-base leading-relaxed text-muted-foreground">
         You will get a short puzzle, pick an answer, and a real robot moves based on
@@ -297,7 +297,7 @@ function StepPractice({
   )
 }
 
-function StepAfterAnswer() {
+function StepAfterAnswer({ languageName }: { languageName: string }) {
   return (
     <div>
       <h2 className="font-display text-center text-3xl uppercase text-accent">
@@ -327,7 +327,7 @@ function StepAfterAnswer() {
             <h3 className="font-display text-lg uppercase text-foreground">The reason</h3>
             <p className="mt-1 text-sm text-muted-foreground">
               A short explanation of why that answer is right. This is how the game
-              teaches you Python.
+              teaches you {languageName}.
             </p>
           </div>
         </Panel>
@@ -373,7 +373,8 @@ function StepDone({ onPlay, onMenu }: { onPlay: () => void; onMenu: () => void }
 }
 
 export function Tutorial() {
-  const { dispatch } = useGame()
+  const { state, dispatch } = useGame()
+  const languageName = state.language === 'java' ? 'Java' : 'Python'
   const [step, setStep] = useState(0)
   const [attempt, setAttempt] = useState(0)
   const [resolved, setResolved] = useState<RoundResult | null>(null)
@@ -390,15 +391,15 @@ export function Tutorial() {
 
   const steps = useMemo(
     () => [
-      { label: 'Welcome', node: <StepWelcome /> },
+      { label: 'Welcome', node: <StepWelcome languageName={languageName} /> },
       { label: 'Controls', node: <StepControls /> },
       { label: 'The goal', node: <StepGoal /> },
       { label: 'Reading a puzzle', node: <StepReadTheCard /> },
       { label: 'Practice', node: null },
-      { label: 'Feedback', node: <StepAfterAnswer /> },
+      { label: 'Feedback', node: <StepAfterAnswer languageName={languageName} /> },
       { label: 'Done', node: null },
     ],
-    [],
+    [languageName],
   )
 
   const isPractice = step === 4

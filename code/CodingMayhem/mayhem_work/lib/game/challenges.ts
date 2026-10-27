@@ -1,4 +1,4 @@
-import type { Difficulty, MicrogameDefinition, PlayerId } from './types'
+import type { CodingLanguage, Difficulty, MicrogameDefinition, PlayerId } from './types'
 
 export interface DodgePayload {
   code: string
@@ -386,10 +386,15 @@ const complexityChallenges = [
 const DIFFICULTY_LEVEL: Record<Difficulty, number> = { easy: 1, medium: 2, hard: 3, extreme: 4 }
 
 
-function makeLoopCountPayload(difficulty: Difficulty): LoopCountPayload {
+function makeLoopCountPayload(difficulty: Difficulty, language: CodingLanguage = 'python'): LoopCountPayload {
   const level = DIFFICULTY_LEVEL[difficulty]
   if (level === 1) {
     const count = 3 + Math.floor(Math.random() * 5)
+
+    if (language === 'java') {
+      return { code: `for (int i = 0; i < ${count}; i++) {\n    System.out.println(i);\n}`, answer: count, explanation: `The loop runs ${count} times: i counts 0 through ${count - 1}.` }
+    }
+
     return { code: `for i in range(${count}):\n    print(i)`, answer: count, explanation: `range(${count}) produces ${count} iterations: 0 through ${count - 1}.` }
   }
   if (level === 2) {
@@ -397,17 +402,38 @@ function makeLoopCountPayload(difficulty: Difficulty): LoopCountPayload {
     const stop = start + 3 + Math.floor(Math.random() * 4)
     const step = Math.random() < 0.5 ? 1 : 2
     const answer = Math.max(0, Math.ceil((stop - start) / step))
+
+    if (language === 'java') {
+      const javaCode = `for (int i = ${start}; i < ${stop}; i += ${step}) {\n    System.out.println(i);\n}`
+      return { code: javaCode, answer, explanation: `The loop starts at ${start}, stops before ${stop}, and advances by ${step}. That produces ${answer} iterations.` }
+    }
+
     return { code: `for i in range(${start}, ${stop}, ${step}):\n    print(i)`, answer, explanation: `The loop starts at ${start}, stops before ${stop}, and advances by ${step}. That produces ${answer} iterations.` }
   }
   if (level === 3) {
     const outer = 2 + Math.floor(Math.random() * 3)
     const inner = 2 + Math.floor(Math.random() * 3)
     const answer = outer * inner
+
+    if (language === 'java') {
+      return { code: `for (int i = 0; i < ${outer}; i++) {\n    for (int j = 0; j < ${inner}; j++) {\n        System.out.println(i + " " + j);\n    }\n}`, answer, explanation: `The inner loop runs ${inner} times for each of ${outer} outer iterations: ${outer} × ${inner} = ${answer}.` }
+    }
+
     return { code: `for i in range(${outer}):\n    for j in range(${inner}):\n        print(i, j)`, answer, explanation: `The inner loop runs ${inner} times for each of ${outer} outer iterations: ${outer} × ${inner} = ${answer}.` }
   }
+
   const outer = 3 + Math.floor(Math.random() * 2)
   const inner = 3
   const answer = Array.from({ length: outer }, (_, i) => Array.from({ length: inner }, (_, j) => (i + j) % 2 === 0).filter(Boolean).length).reduce((a, b) => a + b, 0)
+
+  if (language === 'java') {
+    return {
+      code: `int hits = 0;\nfor (int i = 0; i < ${outer}; i++) {\n    for (int j = 0; j < ${inner}; j++) {\n        if ((i + j) % 2 == 0) {\n            hits++;\n        }\n    }\n}`,
+      answer,
+      explanation: `Only iterations where (i + j) is even increment hits. Trace the nested loop pairs and count those matches: ${answer}.`,
+    }
+  }
+
   return {
     code: `hits = 0\nfor i in range(${outer}):\n    for j in range(${inner}):\n        if (i + j) % 2 == 0:\n            hits += 1`,
     answer,
@@ -416,7 +442,7 @@ function makeLoopCountPayload(difficulty: Difficulty): LoopCountPayload {
 }
 
 
-function makeBubblePayload(difficulty: Difficulty, serial = 0): BubblePayload {
+function makeBubblePayload(difficulty: Difficulty, serial = 0, language: CodingLanguage = 'python'): BubblePayload {
   const level = DIFFICULTY_LEVEL[difficulty]
   const count =
   level === 1 ? 4 :
@@ -430,7 +456,29 @@ function makeBubblePayload(difficulty: Difficulty, serial = 0): BubblePayload {
   let code: string
   let explanation: string
 
-  if (mode === 0) {
+  if (language === 'java') {
+    if (mode === 0) {
+      answer = a + b
+      code = `int x = ${a};\nx = x + ${b};\nSystem.out.println(x);`
+      explanation = `x starts at ${a}. The program adds ${b}, so the correct output is ${answer}.`
+    } else if (mode === 1) {
+      answer = a + a * b
+      code = `int x = ${a};\nfor (int i = 0; i < ${b}; i++) {\n    x += ${a};\n}\nSystem.out.println(x);`
+      explanation = `The loop runs ${b} times and adds ${a} each time. Starting at ${a} gives ${answer}.`
+    } else if (mode === 2) {
+      answer = a * 2 - b
+      code = `int value = ${a};\nvalue *= 2;\nvalue -= ${b};\nSystem.out.println(value);`
+      explanation = `Double ${a} to get ${a * 2}, then subtract ${b}. The output is ${answer}.`
+    } else if (mode === 3) {
+      answer = a * b
+      code = `int a = ${a};\nint b = ${b};\nSystem.out.println(a * b);`
+      explanation = `${a} multiplied by ${b} equals ${answer}.`
+    } else {
+      answer = a - b
+      code = `int a = ${a};\nint b = ${b};\nSystem.out.println(a - b);`
+      explanation = `${a} minus ${b} equals ${answer}.`
+    }
+  } else if (mode === 0) {
     answer = a + b
     code = `x = ${a}\nx = x + ${b}\nprint(x)`
     explanation = `x starts at ${a}. The program adds ${b}, so the correct output is ${answer}.`
@@ -481,21 +529,124 @@ function makeBubblePayload(difficulty: Difficulty, serial = 0): BubblePayload {
 }
 }
 
-function makeMatchPayload(difficulty: Difficulty): MatchPayload {
+function makeMatchPayload(difficulty: Difficulty, language: CodingLanguage = 'python'): MatchPayload {
   const level = DIFFICULTY_LEVEL[difficulty]
-  const sets = [
+  const pythonSets = [
     [['x = 7', 'name = "Ada"', 'ready = True'], ['bool', 'int', 'str'], [1, 2, 0], '7 is an int, "Ada" is a str, and True is a bool.'],
     [['len([1,2,3])', '"7"', '3.14', 'False', 'range(4)'], ['float', 'range', 'str', 'int', 'bool'], [3, 2, 0, 4, 1], 'len([1,2,3]) returns an int, "7" is a str, 3.14 is a float, False is a bool, and range(4) creates a range object.'],
     [['for', 'def', 'return', '==', '[]', 'if', 'len()'], ['loop', 'function definition', 'send a value back', 'comparison', 'list', 'conditional', 'size'], [0, 1, 2, 3, 4, 5, 6], 'Match each Python token to what it does.'],
     [['append()', 'len()', 'range()', '==', 'and', 'def', 'return', 'if'], ['add to a list', 'get a size', 'generate a sequence', 'compare values', 'combine conditions', 'define a function', 'send a value back', 'branch on a condition'], [0, 1, 2, 3, 4, 5, 6, 7], 'Extreme Match Attack mixes built-ins, operators, and control-flow keywords.']
   ] as const
-  const chosen = sets[Math.min(level - 1, sets.length - 1)]
+  const javaSets = [
+    [['int x = 7;', 'String name = "Ada";', 'boolean ready = true;'], ['logical type', 'whole-number type', 'text type'], [1, 2, 0], '7 is an int value, "Ada" is a String, and true belongs to boolean.'],
+    [['length', '"7"', '3.14', 'false', 'new int[4]'], ['array type', 'String', 'int', 'boolean', 'double'], [2, 1, 4, 3, 0], 'length reports an int, "7" is a String, 3.14 is a double, false is a boolean, and new int[4] creates an array.'],
+    [['for', 'static int f()', 'return', '==', 'int[] x', 'if', 'length'], ['loop', 'define a function', 'send a value back', 'compare values', 'array', 'conditional', 'size'], [0, 1, 2, 3, 4, 5, 6], 'Match each Java keyword to what it does.'],
+    [['add()', 'length', 'new int[3]', '.equals()', '&&', '||', 'return', 'if'], ['add to a list', 'get a size', 'create an array', 'compare strings', 'combine conditions', 'either condition', 'send a value back', 'branch on a condition'], [0, 1, 2, 3, 4, 5, 6, 7], 'Extreme Match Attack mixes Java methods, operators, and control flow.']
+  ] as const
+  const sets = language === 'java' ? javaSets : pythonSets
+  let chosen = sets[Math.min(level - 1, sets.length - 1)] as readonly [
+    readonly string[],
+    readonly string[],
+    readonly number[],
+    string,
+  ]
+
+  /*
+   * Layout capacity guard: the pair columns flex-fill the stage with a
+   * readability floor (~2.25rem rows), which fits at most 8 pairs on the
+   * smallest mainstream panels. Future content packs may author bigger
+   * sets — subsample them so the board can grow past the screen's edge.
+   */
+  const MAX_PAIRS = 8
+
+  if (chosen[0].length > MAX_PAIRS) {
+    const indices: number[] = shuffle(
+      Array.from({ length: chosen[0].length }, (_, index): number => index),
+    )
+
+    const picked = indices.slice(0, MAX_PAIRS)
+    const left: string[] = picked.map((index) => String(chosen[0][index]))
+    const answers: string[] = picked.map(
+      (index) => String(chosen[1][Number(chosen[2][index])]),
+    )
+    const right = shuffle([...answers])
+    const pairs = answers.map((answer) => right.indexOf(answer))
+
+    return { left, right, pairs, explanation: chosen[3] }
+  }
+
   const right = shuffle([...chosen[1]])
   const pairs = chosen[2].map((targetIndex) => right.indexOf(chosen[1][targetIndex]!))
   return { left: [...chosen[0]], right, pairs, explanation: chosen[3] }
 }
 
-function makeDodgePayload(difficulty: Difficulty): DodgePayload {
+/*
+ * Java twin for the Lane Logic branch templates. The Dodge code shapes are
+ * formulaic (plain assignments + if/elif/else chains), so a structured
+ * line conversion is safe and keeps every number and lane answer in
+ * lockstep with the Python twin.
+ */
+function pythonBranchToJava(code: string): string {
+  const lines = code.split('\n')
+  const out: string[] = ['String lane;']
+  let openBraces = 0
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim()
+    const indent = '    '.repeat(openBraces)
+
+    if (/^else:$/.test(line)) {
+      openBraces -= 1
+      out.push('    '.repeat(openBraces) + '} else {')
+      openBraces += 1
+      continue
+    }
+
+    const elifMatch = /^elif (.+):$/.exec(line)
+    if (elifMatch) {
+      const condition = elifMatch[1]!.replace(/\band\b/g, '&&').replace(/\bor\b/g, '||')
+      openBraces -= 1
+      out.push('    '.repeat(openBraces) + `} else if (${condition}) {`)
+      openBraces += 1
+      continue
+    }
+
+    const ifMatch = /^if (.+):$/.exec(line)
+    if (ifMatch) {
+      const condition = ifMatch[1]!.replace(/\band\b/g, '&&').replace(/\bor\b/g, '||')
+      out.push(indent + `if (${condition}) {`)
+      openBraces += 1
+      continue
+    }
+
+    const assignMatch = /^(\w+) = "?([^"?]*)"?$/.exec(line)
+    if (assignMatch) {
+      const name = assignMatch[1]!
+      const value = assignMatch[2]!
+
+      out.push(
+        indent +
+          (name === 'shield'
+            ? `boolean ${name} = ${value};`
+            : name === 'lane'
+              ? `lane = "${value}";`
+              : `int ${name} = ${value};`),
+      )
+      continue
+    }
+
+    out.push(indent + line)
+  }
+
+  while (openBraces > 0) {
+    openBraces -= 1
+    out.push('    '.repeat(openBraces) + '}')
+  }
+
+  return out.join('\n')
+}
+
+function makeDodgePayload(difficulty: Difficulty, language: CodingLanguage = 'python'): DodgePayload {
   const level = DIFFICULTY_LEVEL[difficulty]
   const score = 3 + Math.floor(Math.random() * 9)
   const bonus = 1 + Math.floor(Math.random() * 5)
@@ -620,10 +771,15 @@ function makeDodgePayload(difficulty: Difficulty): DodgePayload {
   }
 
   const question = pick(questions[level]!)()
+
+  if (language === 'java') {
+    return { ...question, code: pythonBranchToJava(question.code), lanes }
+  }
+
   return { ...question, lanes }
 }
 
-function makeBuildPayload(difficulty: Difficulty): BuildCodePayload {
+function makeBuildPayload(difficulty: Difficulty, language: CodingLanguage = 'python'): BuildCodePayload {
   const level = DIFFICULTY_LEVEL[difficulty]
   const programs: string[][] = [
     ['score = 0', 'score += 1', 'if score == 1:', '    print("Ready")'],
@@ -631,11 +787,23 @@ function makeBuildPayload(difficulty: Difficulty): BuildCodePayload {
     ['numbers = [1, 2, 3]', 'total = 0', 'for number in numbers:', '    total += number', 'if total > 5:', '    print("big")', 'print(total)'],
     ['def classify(values):', '    total = 0', '    for value in values:', '        if value % 2 == 0:', '            total += value', '    return total', 'values = [2, 5, 8, 11]', 'result = classify(values)', 'print(result)', 'print("done")'],
   ]
-  const blocks = [...programs[level - 1]]
+  const javaPrograms: string[][] = [
+    ['int score = 0;', 'score += 1;', 'if (score == 1) {', '    System.out.println("Ready");', '}'],
+    ['static int add(int a, int b) {', '    int total = a + b;', '    return total;', '}', 'int result = add(2, 3);', 'System.out.println(result);'],
+    ['int[] numbers = {1, 2, 3};', 'int total = 0;', 'for (int number : numbers) {', '    total += number;', '}', 'if (total > 5) {', '    System.out.println("big");', '}', 'System.out.println(total);'],
+    ['static int classify(int[] values) {', '    int total = 0;', '    for (int value : values) {', '        if (value % 2 == 0) {', '            total += value;', '        }', '    }', '    return total;', '}', 'int[] values = {2, 5, 8, 11};', 'int result = classify(values);', 'System.out.println(result);', 'System.out.println("done");'],
+  ]
+  const explanation = language === 'java'
+    ? 'Use Java structure: declare before you use, end statements with semicolons, and braces group which lines belong together.'
+    : level === 1
+      ? 'Initialize the value, change it, check the condition, then execute the indented body.'
+      : 'Use Python structure: define or initialize first, execute loops/conditions in order, then use the resulting value. Indentation determines which lines belong together.'
+
+  const blocks = [...(language === 'java' ? javaPrograms : programs)[level - 1]!]
   const shuffled = shuffle(blocks.map((block, index) => ({ block, index })))
   const indexMap = new Map(shuffled.map((item, i) => [item.index, i]))
   const correctOrder = blocks.map((_, i) => indexMap.get(i) ?? 0)
-  return { blocks: shuffled.map((item) => item.block), correctOrder, explanation: level === 1 ? 'Initialize the value, change it, check the condition, then execute the indented body.' : 'Use Python structure: define or initialize first, execute loops/conditions in order, then use the resulting value. Indentation determines which lines belong together.' }
+  return { blocks: shuffled.map((item) => item.block), correctOrder, explanation }
 }
 
 function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
@@ -1877,24 +2045,45 @@ function makeChoicePayload(difficulty: Difficulty): ChoicePayload {
   }
 }
 
-function makeBooleanPayload(difficulty: Difficulty): BooleanPayload {
+function makeBooleanPayload(difficulty: Difficulty, language: CodingLanguage = 'python'): BooleanPayload {
   const level = DIFFICULTY_LEVEL[difficulty]
+
+  if (language === 'java') {
+    if (level === 1) { const a: number = 4, b: number = 2; const truth = a > b && b > 0; const options = shuffle(['true','false','0','Error']); return { expression: `${a} > ${b} && ${b} > 0`, options, correctIndex: options.indexOf(truth ? 'true' : 'false'), explanation: 'Both comparisons are true, so true && true evaluates to true.' } }
+    if (level === 2) { const a: number = 7, b: number = 4; const truth = !(a < b) || b === 0; const options = shuffle(['true','false','0','Error']); return { expression: `!(${a} < ${b}) || ${b} == 0`, options, correctIndex: options.indexOf(truth ? 'true' : 'false'), explanation: 'The comparison is false, !false becomes true, and true || anything is true.' } }
+    if (level === 3) { const a: number = 9, b: number = 6, c: number = 2; const truth = (a > b && b > c) || c === 0; const options = shuffle(['true','false','Short-circuit','Error']); return { expression: `(${a} > ${b} && ${b} > ${c}) || ${c} == 0`, options, correctIndex: options.indexOf(truth ? 'true' : 'false'), explanation: 'The grouped && expression is true because 9 > 6 and 6 > 2. true || anything is true.' } }
+    const truth = !((5 > 3 && 2 > 7) || (4 == 4 && 1 > 9)); const options = shuffle(['true','false','null','Error']); return { expression: `!((5 > 3 && 2 > 7) || (4 == 4 && 1 > 9))`, options, correctIndex: options.indexOf(truth ? 'true' : 'false'), explanation: 'Each inner && group is false, so the || expression is false. !false becomes true.' }
+  }
+
   if (level === 1) { const a: number = 4, b: number = 2; const truth = a > b && b > 0; const options = shuffle(['True','False','0','Error']); return { expression: `${a} > ${b} and ${b} > 0`, options, correctIndex: options.indexOf(truth ? 'True' : 'False'), explanation: 'Both comparisons are true, so True and True evaluates to True.' } }
   if (level === 2) { const a: number = 7, b: number = 4; const truth = !(a < b) || b === 0; const options = shuffle(['True','False','0','Error']); return { expression: `not (${a} < ${b}) or ${b} == 0`, options, correctIndex: options.indexOf(truth ? 'True' : 'False'), explanation: 'The comparison is false, not false becomes true, and True or anything is True.' } }
   if (level === 3) { const a: number = 9, b: number = 6, c: number = 2; const truth = (a > b && b > c) || c === 0; const options = shuffle(['True','False','Short-circuit','Error']); return { expression: `(${a} > ${b} and ${b} > ${c}) or ${c} == 0`, options, correctIndex: options.indexOf(truth ? 'True' : 'False'), explanation: 'The grouped and expression is true because 9 > 6 and 6 > 2. True or anything is True.' } }
   const truth = !((5 > 3 && 2 > 7) || (4 == 4 && 1 > 9)); const options = shuffle(['True','False','None','Error']); return { expression: `not ((5 > 3 and 2 > 7) or (4 == 4 and 1 > 9))`, options, correctIndex: options.indexOf(truth ? 'True' : 'False'), explanation: 'Each inner and group is false, so the or expression is false. not False becomes True.' }
 }
 
-function makeLoopPayload(difficulty: Difficulty, serial = 0): LoopPayload {
+function makeLoopPayload(difficulty: Difficulty, serial = 0, language: CodingLanguage = 'python'): LoopPayload {
   const level = DIFFICULTY_LEVEL[difficulty]
-  const variant = ((serial % 4) + 4) % 4
+  const variant = drawVariant(`loop-${difficulty}`, 4)
+  const java = language === 'java'
 
   if (level === 1) {
     const questions = [
-      { code: 'total = 0\nfor i in range(3):\n    total += 2\nprint(total)', options: ['4', '6', '8', '3'], answer: '6', explanation: 'The loop runs three times and adds 2 each time: 2 + 2 + 2 = 6.' },
-      { code: 'x = 5\nfor i in range(2):\n    x += 3\nprint(x)', options: ['8', '10', '11', '13'], answer: '11', explanation: 'The loop runs twice, adding 3 each time. Starting at 5 gives 11.' },
-      { code: 'count = 1\nfor i in range(4):\n    count += 1\nprint(count)', options: ['4', '5', '6', '3'], answer: '5', explanation: 'The loop executes four times and increases count from 1 to 5.' },
-      { code: 'for i in range(3):\n    print(i)', options: ['2', '3', '4', '0'], answer: '3', explanation: 'range(3) produces 0, 1, and 2, so the loop executes three times.' },
+      {
+        code: java ? 'int total = 0;\nfor (int i = 0; i < 3; i++) {\n    total += 2;\n}\nSystem.out.println(total);' : 'total = 0\nfor i in range(3):\n    total += 2\nprint(total)',
+        options: ['4', '6', '8', '3'], answer: '6',
+        explanation: java ? 'The loop runs three times and adds 2 each time: 2 + 2 + 2 = 6.' : 'The loop runs three times and adds 2 each time: 2 + 2 + 2 = 6.' },
+      {
+        code: java ? 'int x = 5;\nfor (int i = 0; i < 2; i++) {\n    x += 3;\n}\nSystem.out.println(x);' : 'x = 5\nfor i in range(2):\n    x += 3\nprint(x)',
+        options: ['8', '10', '11', '13'], answer: '11',
+        explanation: 'The loop runs twice, adding 3 each time. Starting at 5 gives 11.' },
+      {
+        code: java ? 'int count = 1;\nfor (int i = 0; i < 4; i++) {\n    count++;\n}\nSystem.out.println(count);' : 'count = 1\nfor i in range(4):\n    count += 1\nprint(count)',
+        options: ['4', '5', '6', '3'], answer: '5',
+        explanation: 'The loop executes four times and increases count from 1 to 5.' },
+      {
+        code: java ? 'for (int i = 0; i < 3; i++) {\n    System.out.println(i);\n}' : 'for i in range(3):\n    print(i)',
+        options: ['2', '3', '4', '0'], answer: '3',
+        explanation: java ? 'i counts 0, 1, and 2, so the loop executes three times.' : 'range(3) produces 0, 1, and 2, so the loop executes three times.' },
     ]
     const q = questions[variant]!
     const options = shuffle(q.options)
@@ -1903,10 +2092,22 @@ function makeLoopPayload(difficulty: Difficulty, serial = 0): LoopPayload {
 
   if (level === 2) {
     const questions = [
-      { code: 'x = 1\nfor i in range(1, 5):\n    x += i\nprint(x)', options: ['10', '11', '12', '15'], answer: '11', explanation: 'Add 1 + 2 + 3 + 4 to the starting value 1, producing 11.' },
-      { code: 'total = 0\nfor i in range(2, 6):\n    total += i\nprint(total)', options: ['12', '14', '16', '18'], answer: '14', explanation: 'range(2, 6) gives 2, 3, 4, 5. Their sum is 14.' },
-      { code: 'x = 10\nfor i in range(3):\n    x -= 2\nprint(x)', options: ['4', '6', '8', '10'], answer: '4', explanation: 'The loop runs three times and subtracts 2 each time: 10 → 8 → 6 → 4.' },
-      { code: 'total = 1\nfor i in range(1, 4):\n    total *= i\nprint(total)', options: ['6', '7', '9', '12'], answer: '6', explanation: 'The accumulator becomes 1 × 1 × 2 × 3 = 6.' },
+      {
+        code: java ? 'int x = 1;\nfor (int i = 1; i < 5; i++) {\n    x += i;\n}\nSystem.out.println(x);' : 'x = 1\nfor i in range(1, 5):\n    x += i\nprint(x)',
+        options: ['10', '11', '12', '15'], answer: '11',
+        explanation: 'Add 1 + 2 + 3 + 4 to the starting value 1, producing 11.' },
+      {
+        code: java ? 'int total = 0;\nfor (int i = 2; i < 6; i++) {\n    total += i;\n}\nSystem.out.println(total);' : 'total = 0\nfor i in range(2, 6):\n    total += i\nprint(total)',
+        options: ['12', '14', '16', '18'], answer: '14',
+        explanation: java ? 'i counts 2, 3, 4, 5. Their sum is 14.' : 'range(2, 6) gives 2, 3, 4, 5. Their sum is 14.' },
+      {
+        code: java ? 'int x = 10;\nfor (int i = 0; i < 3; i++) {\n    x -= 2;\n}\nSystem.out.println(x);' : 'x = 10\nfor i in range(3):\n    x -= 2\nprint(x)',
+        options: ['4', '6', '8', '10'], answer: '4',
+        explanation: 'The loop runs three times and subtracts 2 each time: 10 → 8 → 6 → 4.' },
+      {
+        code: java ? 'int total = 1;\nfor (int i = 1; i < 4; i++) {\n    total *= i;\n}\nSystem.out.println(total);' : 'total = 1\nfor i in range(1, 4):\n    total *= i\nprint(total)',
+        options: ['6', '7', '9', '12'], answer: '6',
+        explanation: 'The accumulator becomes 1 × 1 × 2 × 3 = 6.' },
     ]
     const q = questions[variant]!
     const options = shuffle(q.options)
@@ -1915,10 +2116,22 @@ function makeLoopPayload(difficulty: Difficulty, serial = 0): LoopPayload {
 
   if (level === 3) {
     const questions = [
-      { code: 'total = 0\nfor i in range(2, 8):\n    if i % 2 == 0:\n        total += i\n    else:\n        total -= 1\nprint(total)', options: ['8', '9', '10', '12'], answer: '9', explanation: 'Even values add themselves; odd values subtract 1: 2 - 1 + 4 - 1 + 6 - 1 = 9.' },
-      { code: 'value = 2\nfor i in range(4):\n    if i % 2 == 0:\n        value += 3\n    else:\n        value *= 2\nprint(value)', options: ['13', '16', '22', '26'], answer: '26', explanation: 'Trace each iteration: 2 → 5 → 10 → 13 → 26. The operations alternate.' },
-      { code: 'total = 0\nfor i in range(3):\n    for j in range(2):\n        total += i + j\nprint(total)', options: ['6', '7', '8', '9'], answer: '9', explanation: 'The inner loop contributes 0+1, then 1+2, then 2+3. The total is 9.' },
-      { code: 'x = 5\nfor i in range(1, 5):\n    if x % 2 == 1:\n        x += i\n    else:\n        x -= 1\nprint(x)', options: ['7', '8', '9', '10'], answer: '7', explanation: 'Trace the changing parity: 5→6→5→8→7. The condition is reevaluated every iteration.' },
+      {
+        code: java ? 'int total = 0;\nfor (int i = 2; i < 8; i++) {\n    if (i % 2 == 0) {\n        total += i;\n    } else {\n        total -= 1;\n    }\n}\nSystem.out.println(total);' : 'total = 0\nfor i in range(2, 8):\n    if i % 2 == 0:\n        total += i\n    else:\n        total -= 1\nprint(total)',
+        options: ['8', '9', '10', '12'], answer: '9',
+        explanation: 'Even values add themselves; odd values subtract 1: 2 - 1 + 4 - 1 + 6 - 1 = 9.' },
+      {
+        code: java ? 'int value = 2;\nfor (int i = 0; i < 4; i++) {\n    if (i % 2 == 0) {\n        value += 3;\n    } else {\n        value *= 2;\n    }\n}\nSystem.out.println(value);' : 'value = 2\nfor i in range(4):\n    if i % 2 == 0:\n        value += 3\n    else:\n        value *= 2\nprint(value)',
+        options: ['13', '16', '22', '26'], answer: '26',
+        explanation: 'Trace each iteration: 2 → 5 → 10 → 13 → 26. The operations alternate.' },
+      {
+        code: java ? 'int total = 0;\nfor (int i = 0; i < 3; i++) {\n    for (int j = 0; j < 2; j++) {\n        total += i + j;\n    }\n}\nSystem.out.println(total);' : 'total = 0\nfor i in range(3):\n    for j in range(2):\n        total += i + j\nprint(total)',
+        options: ['6', '7', '8', '9'], answer: '9',
+        explanation: 'The inner loop contributes 0+1, then 1+2, then 2+3. The total is 9.' },
+      {
+        code: java ? 'int x = 5;\nfor (int i = 1; i < 5; i++) {\n    if (x % 2 == 1) {\n        x += i;\n    } else {\n        x -= 1;\n    }\n}\nSystem.out.println(x);' : 'x = 5\nfor i in range(1, 5):\n    if x % 2 == 1:\n        x += i\n    else:\n        x -= 1\nprint(x)',
+        options: ['7', '8', '9', '10'], answer: '7',
+        explanation: 'Trace the changing parity: 5→6→5→8→7. The condition is reevaluated every iteration.' },
     ]
     const q = questions[variant]!
     const options = shuffle(q.options)
@@ -1926,25 +2139,50 @@ function makeLoopPayload(difficulty: Difficulty, serial = 0): LoopPayload {
   }
 
   const questions = [
-    { code: 'total = 1\nfor i in range(1, 5):\n    for j in range(i):\n        if (i + j) % 2 == 0:\n            total += j\n        else:\n            total -= 1\nprint(total)', answer: (() => { let a=1; for(let i=1;i<5;i++) for(let j=0;j<i;j++) a += (i+j)%2===0 ? j : -1; return a })(), explanation: 'Extreme Loop Lab nests two loops and changes the accumulator based on parity. Trace every inner iteration before moving to the next outer iteration.' },
-    { code: 'hits = 0\nfor i in range(4):\n    for j in range(3):\n        if (i + j) % 2 == 0:\n            hits += 1\nprint(hits)', answer: 6, explanation: 'Only pairs where i + j is even increment hits. Count those matching pairs across the nested loops.' },
-    { code: 'score = 0\nfor i in range(1, 5):\n    for j in range(i):\n        if j == 0:\n            score += i\n        elif i % 2 == 0:\n            score += j\n        else:\n            score -= 1\nprint(score)', answer: (() => { let a=0; for(let i=1;i<5;i++) for(let j=0;j<i;j++) a += j===0 ? i : i%2===0 ? j : -1; return a })(), explanation: 'The nested loop changes behavior based on both j and the parity of i. Work through each inner iteration carefully.' },
-    { code: 'value = 0\nfor i in range(5):\n    for j in range(i + 1):\n        if (i * j) % 3 == 0:\n            value += 2\n        else:\n            value -= 1\nprint(value)', answer: (() => { let a=0; for(let i=0;i<5;i++) for(let j=0;j<i+1;j++) a += (i*j)%3===0 ? 2 : -1; return a })(), explanation: 'This combines nested loops, multiplication, modulo, and two branches. Trace the condition rather than trying to guess the final value.' },
+    {
+      code: java ? 'int total = 1;\nfor (int i = 1; i < 5; i++) {\n    for (int j = 0; j < i; j++) {\n        if ((i + j) % 2 == 0) {\n            total += j;\n        } else {\n            total -= 1;\n        }\n    }\n}\nSystem.out.println(total);' : 'total = 1\nfor i in range(1, 5):\n    for j in range(i):\n        if (i + j) % 2 == 0:\n            total += j\n        else:\n            total -= 1\nprint(total)',
+      answer: (() => { let a=1; for(let i=1;i<5;i++) for(let j=0;j<i;j++) a += (i+j)%2===0 ? j : -1; return a })(),
+      explanation: 'Extreme Loop Lab nests two loops and changes the accumulator based on parity. Trace every inner iteration before moving to the next outer iteration.' },
+    {
+      code: java ? 'int hits = 0;\nfor (int i = 0; i < 4; i++) {\n    for (int j = 0; j < 3; j++) {\n        if ((i + j) % 2 == 0) {\n            hits++;\n        }\n    }\n}\nSystem.out.println(hits);' : 'hits = 0\nfor i in range(4):\n    for j in range(3):\n        if (i + j) % 2 == 0:\n            hits += 1\nprint(hits)',
+      answer: 6,
+      explanation: 'Only pairs where i + j is even increment hits. Count those matching pairs across the nested loops.' },
+    {
+      code: java ? 'int score = 0;\nfor (int i = 1; i < 5; i++) {\n    for (int j = 0; j < i; j++) {\n        if (j == 0) {\n            score += i;\n        } else if (i % 2 == 0) {\n            score += j;\n        } else {\n            score -= 1;\n        }\n    }\n}\nSystem.out.println(score);' : 'score = 0\nfor i in range(1, 5):\n    for j in range(i):\n        if j == 0:\n            score += i\n        elif i % 2 == 0:\n            score += j\n        else:\n            score -= 1\nprint(score)',
+      answer: (() => { let a=0; for(let i=1;i<5;i++) for(let j=0;j<i;j++) a += j===0 ? i : i%2===0 ? j : -1; return a })(),
+      explanation: 'The nested loop changes behavior based on both j and the parity of i. Work through each inner iteration carefully.' },
+    {
+      code: java ? 'int value = 0;\nfor (int i = 0; i < 5; i++) {\n    for (int j = 0; j < i + 1; j++) {\n        if ((i * j) % 3 == 0) {\n            value += 2;\n        } else {\n            value -= 1;\n        }\n    }\n}\nSystem.out.println(value);' : 'value = 0\nfor i in range(5):\n    for j in range(i + 1):\n        if (i * j) % 3 == 0:\n            value += 2\n        else:\n            value -= 1\nprint(value)',
+      answer: (() => { let a=0; for(let i=0;i<5;i++) for(let j=0;j<i+1;j++) a += (i*j)%3===0 ? 2 : -1; return a })(),
+      explanation: 'This combines nested loops, multiplication, modulo, and two branches. Trace the condition rather than trying to guess the final value.' },
   ].map((q) => ({ ...q, options: shuffle([String(q.answer), String(q.answer + 1), String(q.answer - 2), String(q.answer + 3)]) }))
   const q = questions[variant]!
   return { code: q.code, options: q.options, correctIndex: q.options.indexOf(String(q.answer)), explanation: q.explanation }
 }
 
-function makeFunctionPayload(difficulty: Difficulty, serial = 0): FunctionPayload {
+function makeFunctionPayload(difficulty: Difficulty, serial = 0, language: CodingLanguage = 'python'): FunctionPayload {
   const level = DIFFICULTY_LEVEL[difficulty]
-  const variant = ((serial % 4) + 4) % 4
+  const variant = drawVariant(`function-${difficulty}`, 4)
+  const java = language === 'java'
 
   if (level === 1) {
     const questions = [
-      { code: 'def double(x):\n    return x * 2\n\nprint(double(4))', options: ['6', '8', '10', '4'], answer: '8', explanation: 'double(4) returns 4 × 2 = 8.' },
-      { code: 'def add_one(x):\n    return x + 1\n\nprint(add_one(7))', options: ['6', '7', '8', '9'], answer: '8', explanation: 'The function adds 1 to its input: 7 + 1 = 8.' },
-      { code: 'def triple(x):\n    return x * 3\n\nprint(triple(3))', options: ['6', '9', '12', '3'], answer: '9', explanation: 'triple(3) multiplies 3 by 3, giving 9.' },
-      { code: 'def subtract(x):\n    return x - 2\n\nprint(subtract(9))', options: ['5', '7', '9', '11'], answer: '7', explanation: 'The function subtracts 2 from 9, producing 7.' },
+      {
+        code: java ? 'static int twice(int x) {\n    return x * 2;\n}\n\nSystem.out.println(twice(4));' : 'def double(x):\n    return x * 2\n\nprint(double(4))',
+        options: ['6', '8', '10', '4'], answer: '8',
+        explanation: java ? 'twice(4) returns 4 × 2 = 8.' : 'double(4) returns 4 × 2 = 8.' },
+      {
+        code: java ? 'static int addOne(int x) {\n    return x + 1;\n}\n\nSystem.out.println(addOne(7));' : 'def add_one(x):\n    return x + 1\n\nprint(add_one(7))',
+        options: ['6', '7', '8', '9'], answer: '8',
+        explanation: 'The function adds 1 to its input: 7 + 1 = 8.' },
+      {
+        code: java ? 'static int triple(int x) {\n    return x * 3;\n}\n\nSystem.out.println(triple(3));' : 'def triple(x):\n    return x * 3\n\nprint(triple(3))',
+        options: ['6', '9', '12', '3'], answer: '9',
+        explanation: 'triple(3) multiplies 3 by 3, giving 9.' },
+      {
+        code: java ? 'static int subtract(int x) {\n    return x - 2;\n}\n\nSystem.out.println(subtract(9));' : 'def subtract(x):\n    return x - 2\n\nprint(subtract(9))',
+        options: ['5', '7', '9', '11'], answer: '7',
+        explanation: 'The function subtracts 2 from 9, producing 7.' },
     ]
     const q = questions[variant]!
     const options = shuffle(q.options)
@@ -1953,10 +2191,22 @@ function makeFunctionPayload(difficulty: Difficulty, serial = 0): FunctionPayloa
 
   if (level === 2) {
     const questions = [
-      { code: 'def transform(x):\n    return x * 2 + 3\n\nprint(transform(5))', options: ['10', '11', '13', '15'], answer: '13', explanation: 'transform(5) doubles 5 to 10, then adds 3 for 13.' },
-      { code: 'def add(a, b):\n    return a + b\n\nprint(add(4, 7) * 2)', options: ['11', '18', '22', '24'], answer: '22', explanation: 'add(4, 7) returns 11, and the caller then multiplies that result by 2.' },
-      { code: 'def change(x):\n    x -= 2\n    return x * 3\n\nprint(change(6))', options: ['10', '12', '14', '18'], answer: '12', explanation: 'The function first changes 6 to 4, then returns 4 × 3 = 12.' },
-      { code: 'def power(x):\n    return x * x\n\nprint(power(5) - 4)', options: ['21', '25', '29', '9'], answer: '21', explanation: 'power(5) returns 25, then the caller subtracts 4 to get 21.' },
+      {
+        code: java ? 'static int transform(int x) {\n    return x * 2 + 3;\n}\n\nSystem.out.println(transform(5));' : 'def transform(x):\n    return x * 2 + 3\n\nprint(transform(5))',
+        options: ['10', '11', '13', '15'], answer: '13',
+        explanation: 'transform(5) doubles 5 to 10, then adds 3 for 13.' },
+      {
+        code: java ? 'static int add(int a, int b) {\n    return a + b;\n}\n\nSystem.out.println(add(4, 7) * 2);' : 'def add(a, b):\n    return a + b\n\nprint(add(4, 7) * 2)',
+        options: ['11', '18', '22', '24'], answer: '22',
+        explanation: 'add(4, 7) returns 11, and the caller then multiplies that result by 2.' },
+      {
+        code: java ? 'static int change(int x) {\n    x -= 2;\n    return x * 3;\n}\n\nSystem.out.println(change(6));' : 'def change(x):\n    x -= 2\n    return x * 3\n\nprint(change(6))',
+        options: ['10', '12', '14', '18'], answer: '12',
+        explanation: 'The function first changes 6 to 4, then returns 4 × 3 = 12.' },
+      {
+        code: java ? 'static int power(int x) {\n    return x * x;\n}\n\nSystem.out.println(power(5) - 4);' : 'def power(x):\n    return x * x\n\nprint(power(5) - 4)',
+        options: ['21', '25', '29', '9'], answer: '21',
+        explanation: 'power(5) returns 25, then the caller subtracts 4 to get 21.' },
     ]
     const q = questions[variant]!
     const options = shuffle(q.options)
@@ -1965,10 +2215,22 @@ function makeFunctionPayload(difficulty: Difficulty, serial = 0): FunctionPayloa
 
   if (level === 3) {
     const questions = [
-      { code: 'def step(x):\n    if x > 5:\n        return x - 2\n    return x + 4\n\nprint(step(step(8)))', options: ['4', '6', '8', '10'], answer: '4', explanation: 'step(8) returns 6; step(6) returns 4. The inner function call finishes before the outer one.' },
-      { code: 'def update(x):\n    if x % 2 == 0:\n        return x // 2\n    return x + 3\n\nprint(update(update(9)))', options: ['6', '12', '9', '15'], answer: '6', explanation: 'update(9) returns 12, then update(12) returns 6. The second call sees the changed value.' },
-      { code: 'def calc(x):\n    total = 0\n    for i in range(x):\n        if i % 2 == 0:\n            total += i\n    return total\n\nprint(calc(6))', options: ['6', '8', '9', '12'], answer: '6', explanation: 'The even values below 6 are 0, 2, and 4. Their sum is 6.' },
-      { code: 'def adjust(x):\n    for i in range(3):\n        x += i\n    return x\n\nprint(adjust(4) + adjust(2))', options: ['12', '13', '14', '15'], answer: '12', explanation: 'Each call adds 0 + 1 + 2 = 3. So adjust(4)=7 and adjust(2)=5; together they make 12.' },
+      {
+        code: java ? 'static int step(int x) {\n    if (x > 5) {\n        return x - 2;\n    }\n    return x + 4;\n}\n\nSystem.out.println(step(step(8)));' : 'def step(x):\n    if x > 5:\n        return x - 2\n    return x + 4\n\nprint(step(step(8)))',
+        options: ['4', '6', '8', '10'], answer: '4',
+        explanation: 'step(8) returns 6; step(6) returns 4. The inner function call finishes before the outer one.' },
+      {
+        code: java ? 'static int update(int x) {\n    if (x % 2 == 0) {\n        return x / 2;\n    }\n    return x + 3;\n}\n\nSystem.out.println(update(update(9)));' : 'def update(x):\n    if x % 2 == 0:\n        return x // 2\n    return x + 3\n\nprint(update(update(9)))',
+        options: ['6', '12', '9', '15'], answer: '6',
+        explanation: 'update(9) returns 12, then update(12) returns 6. The second call sees the changed value.' },
+      {
+        code: java ? 'static int calc(int x) {\n    int total = 0;\n    for (int i = 0; i < x; i++) {\n        if (i % 2 == 0) {\n            total += i;\n        }\n    }\n    return total;\n}\n\nSystem.out.println(calc(6));' : 'def calc(x):\n    total = 0\n    for i in range(x):\n        if i % 2 == 0:\n            total += i\n    return total\n\nprint(calc(6))',
+        options: ['6', '8', '9', '12'], answer: '6',
+        explanation: 'The even values below 6 are 0, 2, and 4. Their sum is 6.' },
+      {
+        code: java ? 'static int adjust(int x) {\n    for (int i = 0; i < 3; i++) {\n        x += i;\n    }\n    return x;\n}\n\nSystem.out.println(adjust(4) + adjust(2));' : 'def adjust(x):\n    for i in range(3):\n        x += i\n    return x\n\nprint(adjust(4) + adjust(2))',
+        options: ['12', '13', '14', '15'], answer: '12',
+        explanation: 'Each call adds 0 + 1 + 2 = 3. So adjust(4)=7 and adjust(2)=5; together they make 12.' },
     ]
     const q = questions[variant]!
     const options = shuffle(q.options)
@@ -1976,22 +2238,35 @@ function makeFunctionPayload(difficulty: Difficulty, serial = 0): FunctionPayloa
   }
 
   const questions = [
-    { code: 'def transform(x):\n    if x % 2 == 0:\n        x //= 2\n    else:\n        x = x * 3 + 1\n    return x + 2\n\nvalue = transform(transform(10))\nprint(value)', options: ['24', '26', '28', '32'], answer: '26', explanation: 'transform(10) returns 7. Then transform(7) returns 24, and the final +2 produces 26.' },
-    { code: 'def fold(n):\n    if n <= 1:\n        return 1\n    return n + fold(n - 2)\n\nprint(fold(7))', options: ['10', '12', '16', '18'], answer: '16', explanation: 'fold(7) becomes 7 + fold(5), then 5 + fold(3), then 3 + fold(1), and fold(1)=1. Total: 16.' },
-    { code: 'def score(values):\n    total = 0\n    for i, value in enumerate(values):\n        if i % 2 == 0:\n            total += value * 2\n        else:\n            total -= value\n    return total\n\nprint(score([2, 3, 4, 5]))', options: ['2', '4', '5', '7'], answer: '4', explanation: 'Even indexes add double the value: 4 + 8. Odd indexes subtract: 3 + 5. The total is 4 + 8 - 3 - 5 = 4.' },
-    { code: 'def mystery(n):\n    if n <= 0:\n        return 0\n    return n + mystery(n - 3)\n\nprint(mystery(10))', options: ['16', '18', '21', '22'], answer: '22', explanation: 'The recursive calls are 10 + 7 + 4 + 1 + 0 = 22. Track the decreasing argument until the base case.' },
+    {
+      code: java ? 'static int transform(int x) {\n    if (x % 2 == 0) {\n        x /= 2;\n    } else {\n        x = x * 3 + 1;\n    }\n    return x + 2;\n}\n\nint value = transform(transform(10));\nSystem.out.println(value);' : 'def transform(x):\n    if x % 2 == 0:\n        x //= 2\n    else:\n        x = x * 3 + 1\n    return x + 2\n\nvalue = transform(transform(10))\nprint(value)',
+      options: ['24', '26', '28', '32'], answer: '26',
+      explanation: 'transform(10) returns 7. Then transform(7) returns 24, and the final +2 produces 26.' },
+    {
+      code: java ? 'static int fold(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n + fold(n - 2);\n}\n\nSystem.out.println(fold(7));' : 'def fold(n):\n    if n <= 1:\n        return 1\n    return n + fold(n - 2)\n\nprint(fold(7))',
+      options: ['10', '12', '16', '18'], answer: '16',
+      explanation: 'fold(7) becomes 7 + fold(5), then 5 + fold(3), then 3 + fold(1), and fold(1)=1. Total: 16.' },
+    {
+      code: java ? 'static int score(int[] values) {\n    int total = 0;\n    for (int i = 0; i < values.length; i++) {\n        int value = values[i];\n        if (i % 2 == 0) {\n            total += value * 2;\n        } else {\n            total -= value;\n        }\n    }\n    return total;\n}\n\nSystem.out.println(score(new int[]{2, 3, 4, 5}));' : 'def score(values):\n    total = 0\n    for i, value in enumerate(values):\n        if i % 2 == 0:\n            total += value * 2\n        else:\n            total -= value\n    return total\n\nprint(score([2, 3, 4, 5]))',
+      options: ['2', '4', '5', '7'], answer: '4',
+      explanation: 'Even indexes add double the value: 4 + 8. Odd indexes subtract: 3 + 5. The total is 4 + 8 - 3 - 5 = 4.' },
+    {
+      code: java ? 'static int mystery(int n) {\n    if (n <= 0) {\n        return 0;\n    }\n    return n + mystery(n - 3);\n}\n\nSystem.out.println(mystery(10));' : 'def mystery(n):\n    if n <= 0:\n        return 0\n    return n + mystery(n - 3)\n\nprint(mystery(10))',
+      options: ['16', '18', '21', '22'], answer: '22',
+      explanation: 'The recursive calls are 10 + 7 + 4 + 1 + 0 = 22. Track the decreasing argument until the base case.' },
   ]
   const q = questions[variant]!
   const options = shuffle(q.options)
   return { code: q.code, options, correctIndex: options.indexOf(q.answer), explanation: q.explanation }
 }
 
-function makeComplexityPayload(difficulty: Difficulty): ComplexityPayload {
+function makeComplexityPayload(difficulty: Difficulty, language: CodingLanguage = 'python'): ComplexityPayload {
   const level = DIFFICULTY_LEVEL[difficulty]
-  if (level === 1) return { code: 'x = values[0]\nprint(x)', options: ['O(1)','O(n)','O(log n)','O(n²)'], correctIndex: 0, explanation: 'Accessing one known list position is constant time: O(1).' }
-  if (level === 2) return { code: 'for i in range(n):\n    print(i)', options: ['O(1)','O(n)','O(log n)','O(n²)'], correctIndex: 1, explanation: 'One loop through n items is linear: O(n).' }
-  if (level === 3) return { code: 'for i in range(n):\n    for j in range(n):\n        print(i, j)', options: ['O(log n)','O(n)','O(n²)','O(n³)'], correctIndex: 2, explanation: 'Two nested n-sized loops perform about n × n operations: O(n²).' }
-  return { code: 'for i in range(n):\n    for j in range(i, n):\n        for k in range(2):\n            print(i, j, k)', options: ['O(n)','O(n log n)','O(n²)','O(n³)'], correctIndex: 2, explanation: 'The outer and middle loops combine for roughly n² work. The innermost loop only runs twice, a constant factor, so the total is O(n²).' }
+  const java = language === 'java'
+  if (level === 1) return { code: java ? 'int x = values[0];\nSystem.out.println(x);' : 'x = values[0]\nprint(x)', options: ['O(1)','O(n)','O(log n)','O(n²)'], correctIndex: 0, explanation: 'Accessing one known array position is constant time: O(1).' }
+  if (level === 2) return { code: java ? 'for (int i = 0; i < n; i++) {\n    System.out.println(i);\n}' : 'for i in range(n):\n    print(i)', options: ['O(1)','O(n)','O(log n)','O(n²)'], correctIndex: 1, explanation: 'One loop through n items is linear: O(n).' }
+  if (level === 3) return { code: java ? 'for (int i = 0; i < n; i++) {\n    for (int j = 0; j < n; j++) {\n        System.out.println(i + " " + j);\n    }\n}' : 'for i in range(n):\n    for j in range(n):\n        print(i, j)', options: ['O(log n)','O(n)','O(n²)','O(n³)'], correctIndex: 2, explanation: 'Two nested n-sized loops perform about n × n operations: O(n²).' }
+  return { code: java ? 'for (int i = 0; i < n; i++) {\n    for (int j = i; j < n; j++) {\n        for (int k = 0; k < 2; k++) {\n            System.out.println(i + " " + j + " " + k);\n        }\n    }\n}' : 'for i in range(n):\n    for j in range(i, n):\n        for k in range(2):\n            print(i, j, k)', options: ['O(n)','O(n log n)','O(n²)','O(n³)'], correctIndex: 2, explanation: 'The outer and middle loops combine for roughly n² work. The innermost loop only runs twice, a constant factor, so the total is O(n²).' }
 }
 
 
@@ -2028,8 +2303,17 @@ function timeLimitFor(difficulty: Difficulty) {
   return difficulty === 'easy' ? 30 : difficulty === 'medium' ? 25 : 20
 }
 
-export function generateMicrogame(difficulty: Difficulty, serial = 0, forcedFamily?: 'bubble' | 'choice' | 'match' | 'dodge' | 'boolean' | 'loop' | 'function' | 'complexity' | 'bug' | 'build' | 'loop-count' | 'algorithm'): MicrogameDefinition {
+/*
+ * Family ("kind") pools used for round rotation, keyed by difficulty level.
+ * Future content packs (Java, OOP vocabulary, ...) plug in here.
+ *
+ * In Java mode the fully-authored Python question banks (bug-hunt and
+ * quick-choice) are withheld until real Java banks exist: their questions
+ * are about Python-specific bugs/details that can not be translated.
+ */
+export function familiesForDifficulty(difficulty: Difficulty, language: CodingLanguage = 'python'): string[] {
   const level = { easy: 1, medium: 2, hard: 3, extreme: 4 }[difficulty]
+
   const families =
     level === 1
       ? ['bubble', 'choice', 'match', 'dodge', 'boolean', 'loop', 'build', 'loop-count']
@@ -2038,6 +2322,86 @@ export function generateMicrogame(difficulty: Difficulty, serial = 0, forcedFami
         : level === 3
           ? ['bug', 'build', 'choice', 'match', 'dodge', 'boolean', 'loop', 'function', 'complexity', 'loop-count', 'algorithm']
           : ['bug', 'build', 'choice', 'match', 'bubble', 'dodge', 'boolean', 'loop', 'function', 'complexity', 'loop-count', 'algorithm']
+
+  if (language === 'python') return families
+
+  return families.filter((family) => family !== 'bug' && family !== 'choice')
+}
+
+/*
+ * Microgame ids are `${familyToken}-...`, but the tokens are not the same as
+ * the display kinds ('code-build' games carry a 'build-...' id and
+ * 'quick-choice' games a 'choice-...' id), and 'loop-count-...' starts with
+ * the same characters as 'loop-...'. Longest-prefix matching normalizes
+ * every id into the same token space used by familiesForDifficulty.
+ */
+const ID_FAMILY_PREFIXES = [
+  'loop-count',
+  'algorithm',
+  'complexity',
+  'function',
+  'boolean',
+  'bubble',
+  'dodge',
+  'match',
+  'choice',
+  'build',
+  'bug',
+  'loop',
+]
+
+export function familyFromMicrogameId(id: string): string {
+  for (const prefix of ID_FAMILY_PREFIXES) {
+    if (id.startsWith(`${prefix}-`)) return prefix
+  }
+
+  return id.split('-')[0] ?? id
+}
+
+/**
+ * Shuffle-bag draws for template generators.
+ *
+ * Every variant is drawn once before the bag reshuffles, so the same
+ * template can never repeat until its siblings have all been played.
+ * Bags are keyed by generator + difficulty.
+ */
+const variantBags = new Map<string, number[]>()
+const lastVariantDrawn = new Map<string, number>()
+
+function drawVariant(slot: string, variantCount: number): number {
+  let bag = variantBags.get(slot)
+
+  if (!bag || bag.length === 0) {
+    bag = shuffle(
+      Array.from({ length: variantCount }, (_, index) => index),
+    )
+
+    /*
+     * The next draw pops from the END of the bag (Array.pop), so guard
+     * bag[bag.length - 1]: a freshly shuffled bag must not start its
+     * new cycle with exactly the variant drawn at the end of the last
+     * one, or consecutive draws would repeat across the boundary.
+     */
+    const last = lastVariantDrawn.get(slot)
+
+    if (bag.length > 1 && bag[bag.length - 1] === last) {
+      const swapIndex = Math.floor(Math.random() * (bag.length - 1))
+      ;[bag[bag.length - 1], bag[swapIndex]] = [bag[swapIndex], bag[bag.length - 1]]
+    }
+
+    variantBags.set(slot, bag)
+  }
+
+  const drawn = bag.pop() ?? 0
+
+  lastVariantDrawn.set(slot, drawn)
+
+  return drawn
+}
+
+export function generateMicrogame(difficulty: Difficulty, serial = 0, forcedFamily?: 'bubble' | 'choice' | 'match' | 'dodge' | 'boolean' | 'loop' | 'function' | 'complexity' | 'bug' | 'build' | 'loop-count' | 'algorithm', language: CodingLanguage = 'python'): MicrogameDefinition {
+  const level = { easy: 1, medium: 2, hard: 3, extreme: 4 }[difficulty]
+  const families = familiesForDifficulty(difficulty, language)
 
   const family = forcedFamily ?? pick(families)
   const choiceControls = [
@@ -2086,23 +2450,23 @@ export function generateMicrogame(difficulty: Difficulty, serial = 0, forcedFami
   } as const
 
   if (family === 'loop-count') {
-    const payload = makeLoopCountPayload(difficulty)
+    const payload = makeLoopCountPayload(difficulty, language)
         return { id: uniqueId(`loop-count-${serial}`), kind: 'loop-count', mechanic: 'trace', name: 'LOOP COUNT', description: 'Work out how many times the loop runs.', objective: 'Set your answer with □ and ○, then press ✕ to lock it in. Your number stays hidden until you lock in.', controls: [...controls['loop-count']], difficulty, timeLimit: timeLimitFor(difficulty), payload }
   }
 
 
   if (family === 'boolean') {
-    const payload = makeBooleanPayload(difficulty)
-    return { id: uniqueId(`boolean-${serial}`), kind: 'boolean-blitz', mechanic: 'predict', name: 'BOOLEAN BLITZ', description: 'Crack the logic before the signal flips.', objective: 'Decide whether the expression is True or False.', controls: [...controls.boolean], difficulty, timeLimit: timeLimitFor(difficulty), payload }
+    const payload = makeBooleanPayload(difficulty, language)
+    return { id: uniqueId(`boolean-${serial}`), kind: 'boolean-blitz', mechanic: 'predict', name: 'BOOLEAN BLITZ', description: 'Crack the logic before the signal flips.',       objective: 'Decide whether the expression evaluates to true or false.', controls: [...controls.boolean], difficulty, timeLimit: timeLimitFor(difficulty), payload }
   }
 
   if (family === 'loop') {
-    const payload = makeLoopPayload(difficulty, serial)
+    const payload = makeLoopPayload(difficulty, serial, language)
     return { id: uniqueId(`loop-${serial}`), kind: 'loop-lab', mechanic: 'trace', name: 'LOOP LAB', description: 'Trace every iteration before the counter hits zero.', objective: difficulty === 'easy' ? 'Predict the final value printed by the loop.' : 'Trace the loop carefully and predict the result.', controls: [...controls.loop], difficulty, timeLimit: timeLimitFor(difficulty), payload }
   }
 
   if (family === 'function') {
-    const payload = makeFunctionPayload(difficulty, serial)
+    const payload = makeFunctionPayload(difficulty, serial, language)
     return { id: uniqueId(`function-${serial}`), kind: 'function-forge', mechanic: 'predict', name: 'FUNCTION FORGE', description: 'Send the input through the function machine.', objective: 'Predict the function output.', controls: [...controls.function], difficulty, timeLimit: timeLimitFor(difficulty), payload }
   }
 
@@ -2112,12 +2476,12 @@ export function generateMicrogame(difficulty: Difficulty, serial = 0, forcedFami
   }
 
   if (family === 'complexity') {
-    const payload = makeComplexityPayload(difficulty)
+    const payload = makeComplexityPayload(difficulty, language)
     return { id: uniqueId(`complexity-${serial}`), kind: 'complexity-crash', mechanic: 'algorithm', name: 'COMPLEXITY CRASH', description: 'Spot the growth rate before the code explodes.', objective: 'Identify the time complexity.', controls: [...controls.complexity], difficulty, timeLimit: timeLimitFor(difficulty), payload }
   }
 
   if (family === 'dodge') {
-    const payload = makeDodgePayload(difficulty)
+    const payload = makeDodgePayload(difficulty, language)
     return { id: uniqueId(`dodge-${serial}`), kind: 'dodge-code', mechanic: 'dodge', name: 'LANE LOGIC', description: 'Read the condition, dodge the crash, and lock the safe lane.', objective: difficulty === 'easy' ? 'Use the code to choose the safe lane.' : 'Evaluate every branch in order and choose the safe lane.', controls: [...controls.dodge], difficulty, timeLimit: timeLimitFor(difficulty), payload }
   }
 
@@ -2140,7 +2504,7 @@ export function generateMicrogame(difficulty: Difficulty, serial = 0, forcedFami
   }
 
   if (family === 'build') {
-    const payload = makeBuildPayload(difficulty)
+    const payload = makeBuildPayload(difficulty, language)
 
     return {
       id: uniqueId(`build-${serial}`),
@@ -2157,23 +2521,23 @@ export function generateMicrogame(difficulty: Difficulty, serial = 0, forcedFami
   }
 
   if (family === 'bubble') {
-    const raw = makeBubblePayload(difficulty, serial)
+    const payload = makeBubblePayload(difficulty, serial, language)
     return {
       id: uniqueId(`bubble-${serial}`),
       kind: 'bubble-blitz',
       mechanic: 'catch',
       name: 'BUBBLE BLITZ',
       description: 'Pop the answer before it escapes!',
-      objective: raw.prompt,
+      objective: payload.prompt,
       controls: [...controls.bubble],
       difficulty,
       timeLimit: timeLimitFor(difficulty),
-      payload: raw,
+      payload,
     }
   }
 
   if (family === 'match') {
-    const payload = makeMatchPayload(difficulty)
+    const payload = makeMatchPayload(difficulty, language)
     return {
       id: uniqueId(`match-${serial}`),
       kind: 'match-pairs',

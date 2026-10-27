@@ -57,7 +57,7 @@ export const DEMO_MICROGAMES: DemoTemplate[] = [
     mechanic: 'match',
     name: 'Type Check!',
     description: 'Every value has a type. Name this one — fast.',
-    objective: 'Match the value to its Python type.',
+      objective: 'Match the value to its data type.',
     controls: FOUR_CHOICE_CONTROLS,
     timeLimit: 8,
     payload: {

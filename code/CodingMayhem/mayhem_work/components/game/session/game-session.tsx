@@ -433,13 +433,13 @@ function PlayPhase({ session, paused }: { session: SessionState; paused: boolean
           sharedVersus ? (
             <MicrogameRenderer definition={session.microgame} mode="versus" active={isPlaying && !paused} onResolve={resolve} />
           ) : (
-            <div className="grid flex-1 grid-cols-2 divide-x divide-border/70">
-              <div className="min-w-0">
+            <div className="grid min-h-0 flex-1 grid-cols-2 divide-x divide-border/70">
+              <div className="flex min-w-0 min-h-0 flex-col">
                 <PlayerInputScope player={1}>
                   <MicrogameRenderer definition={session.microgame} mode="versus" player={1} active={isPlaying && !paused && !session.roundResults[1]} onResolve={resolve} />
                 </PlayerInputScope>
               </div>
-              <div className="min-w-0">
+              <div className="flex min-w-0 min-h-0 flex-col">
                 <PlayerInputScope player={2}>
                   <MicrogameRenderer definition={player2Microgame} mode="versus" player={2} active={isPlaying && !paused && !session.roundResults[2]} onResolve={resolve} />
                 </PlayerInputScope>

@@ -6,18 +6,30 @@ import { useGame } from '@/lib/game/game-context'
 import { useGameInput } from '@/lib/game/input'
 import { ArcadeButton } from '../arcade-button'
 import { RobotSprite } from '../robot-sprite'
+import { LanguageToggle } from '../language-toggle'
 import { hasCompletedTutorial } from './tutorial'
 
 
-const SNIPPETS = [
+const PYTHON_SNIPPETS = [
   { code: 'def mayhem():', className: 'left-[8%] top-[22%] -rotate-6', color: 'var(--primary)' },
   { code: 'while alive:', className: 'right-[9%] top-[30%] rotate-3', color: 'var(--secondary)' },
   { code: 'score += 1', className: 'left-[12%] bottom-[26%] rotate-3', color: 'var(--success)' },
   { code: 'print("GO!")', className: 'right-[12%] bottom-[22%] -rotate-3', color: 'var(--accent)' },
 ]
 
+const JAVA_SNIPPETS = [
+  { code: 'public static void mayhem()', className: 'left-[8%] top-[22%] -rotate-6', color: 'var(--primary)' },
+  { code: 'while (alive) {', className: 'right-[9%] top-[30%] rotate-3', color: 'var(--secondary)' },
+  { code: 'score += 1;', className: 'left-[12%] bottom-[26%] rotate-3', color: 'var(--success)' },
+  { code: 'System.out.println("GO!")', className: 'right-[12%] bottom-[22%] -rotate-3', color: 'var(--accent)' },
+]
+
+const SNIPPET_PROMPTS = { python: '>>>', java: '//' } as const
+
 export function MainMenu() {
-  const { dispatch } = useGame()
+  const { state, dispatch } = useGame()
+  const language = state.language
+  const snippets = language === 'java' ? JAVA_SNIPPETS : PYTHON_SNIPPETS
   const [selected, setSelected] = useState(0)
   /** Null until we have checked, so the server and client render the same markup. */
   const [tutorialDone, setTutorialDone] = useState<boolean | null>(null)
@@ -89,6 +101,8 @@ export function MainMenu() {
         </span>
 
         <div className="flex items-center gap-3">
+          <LanguageToggle size="sm" />
+
           <button
             type="button"
             onClick={() => dispatch({ type: 'OPEN_OVERLAY', overlay: 'settings' })}
@@ -104,7 +118,7 @@ export function MainMenu() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 hidden lg:block"
       >
-        {SNIPPETS.map((s, i) => (
+        {snippets.map((s, i) => (
           <div
             key={s.code}
             className={`arcade-panel absolute rounded-xl px-4 py-2 font-mono text-sm animate-float ${s.className}`}
@@ -127,7 +141,7 @@ export function MainMenu() {
               className="font-display text-glow text-6xl uppercase text-primary md:text-7xl"
               style={{ '--glow-color': 'var(--primary)' } as React.CSSProperties}
             >
-              Python
+              {language === 'java' ? 'Java' : 'Python'}
             </span>
 
             <span
@@ -142,7 +156,7 @@ export function MainMenu() {
           </h1>
 
           <p className="mt-8 rounded-full border border-border bg-card/60 px-5 py-2 font-mono text-lg text-foreground backdrop-blur">
-            <span className="text-secondary">{'>>>'}</span> Think fast. Code faster.
+            <span className="text-secondary">{SNIPPET_PROMPTS[language]}</span> Think fast. Code faster.
             <span
               className="ml-1 inline-block h-5 w-2.5 translate-y-0.5 bg-primary animate-pulse"
               aria-hidden="true"

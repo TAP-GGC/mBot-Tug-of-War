@@ -221,13 +221,7 @@ export function ReadyCheck() {
           xPressed &&
           !wasPressed &&
           !isControllerAssigned(pad.index)
-        ) 
-        
-        
-        
-        {
-
-          
+        ) {
           const nextPlayer =
             getNextAvailablePlayer()
 
@@ -267,18 +261,18 @@ export function ReadyCheck() {
       const p2 = getPlayerController(2)
 
       if (
-  p1 !== null &&
-  !connectedIndexes.has(p1)
-) {
-  // Keep Player 1's identity locked for the match.
-}
+        p1 !== null &&
+        !connectedIndexes.has(p1)
+      ) {
+        unassignControllerFromPlayer(1)
+      }
 
-if (
-  p2 !== null &&
-  !connectedIndexes.has(p2)
-) {
-  // Keep Player 2's identity locked for the match.
-}
+      if (
+        p2 !== null &&
+        !connectedIndexes.has(p2)
+      ) {
+        unassignControllerFromPlayer(2)
+      }
 
       /*
        * Keep React state synchronized with
@@ -366,39 +360,90 @@ const p2Ready =
     return () => window.clearTimeout(id)
   }, [allReady])
 
-   useEffect(() => {
-  const handleKeyDown = (event: KeyboardEvent) => {
-    event.preventDefault()
+  /*
+   * Screen control belongs to Player 1 only, so there is
+   * never confusion about whose controller navigates this
+   * screen. Player 2's controller only claims their own
+   * slot (handled by the raw claim loop above) — it can
+   * not navigate, change robot mode, or start.
+   */
+  useGameInput((event) => {
+    if (event.player !== 1) return
 
-if (!allReady) {
-  if (assignments[1] === null && !keyboardPlayers[1]) {
-    claimKeyboardPlayer(1)
-  } else if (
-    versus &&
-    assignments[2] === null &&
-    !keyboardPlayers[2]
-  ) {
-    claimKeyboardPlayer(2)
-  }
+    switch (event.input) {
+      case 'left':
+        selectRobotMode('physical')
+        break
 
-  return
-}
+      case 'right':
+        selectRobotMode('virtual')
+        break
 
-if (startArmed && robotRequirementMet) {
-  dispatch({ type: 'START_SESSION' })
-}
+      case 'circle':
+        dispatch({ type: 'GO_TO', screen: 'briefing' })
+        break
 
-    if (robotRequirementMet) {
-      dispatch({ type: 'START_SESSION' })
+      case 'cross':
+        if (allReady && startArmed && robotRequirementMet) {
+          dispatch({ type: 'START_SESSION' })
+        }
+        break
     }
-  }
+  })
+
+  useEffect(() => {
+    /*
+     * Keyboard claiming only. Navigation and starting are handled
+     * by useGameInput so keyboard and controller share one path.
+     */
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.repeat ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      ) {
+        return
+      }
+
+      const target = event.target as HTMLElement | null
+
+      if (
+        target &&
+        (
+          target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA'
+        )
+      ) {
+        return
+      }
+
+      if (allReady) {
+        return
+      }
+
+      if (assignments[1] === null && !keyboardPlayers[1]) {
+        claimKeyboardPlayer(1)
+      } else if (
+        versus &&
+        assignments[2] === null &&
+        !keyboardPlayers[2]
+      ) {
+        claimKeyboardPlayer(2)
+      }
+    }
 
   window.addEventListener('keydown', handleKeyDown)
 
   return () => {
     window.removeEventListener('keydown', handleKeyDown)
   }
-}, [versus])
+}, [
+  versus,
+  allReady,
+  assignments,
+  keyboardPlayers,
+])
   /*
    * Keep these only to determine whether a
    * controller is currently connected.

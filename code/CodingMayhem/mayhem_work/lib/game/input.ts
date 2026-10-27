@@ -132,6 +132,22 @@ export const KEYBOARD_HINTS = {
 } as const
 
 /**
+ * Left-stick behaviour.
+ *
+ * A flick = the initial event only. Holding the stick in a direction repeats
+ * it like a pressed key, without needing to flick again for every step.
+ */
+const STICK_THRESHOLD = 0.55
+const STICK_REPEAT_DELAY_MS = 350
+const STICK_REPEAT_INTERVAL_MS = 200
+
+interface StickRepeatState {
+  direction: string
+  armedAt: number
+  lastEmit: number
+}
+
+/**
  * Return all currently connected gamepads.
  */
 export function getConnectedGamepads(): Gamepad[] {
@@ -381,6 +397,7 @@ export function useGamepadInput(
 ) {
   const previousButtons = useRef<Record<string, boolean[]>>({})
   const previousAxes = useRef<Record<string, string>>({})
+  const stickRepeat = useRef<Record<string, StickRepeatState | null>>({})
 
   useEffect(() => {
     if (!enabled) return
@@ -451,16 +468,20 @@ export function useGamepadInput(
         const x = pad.axes[0] ?? 0
         const y = pad.axes[1] ?? 0
 
+        /*
+         * Resolve the stick with the dominant axis instead of a fixed
+         * X-over-Y priority, so a diagonal down-right flick reliably
+         * emits 'down' rather than a 'right' that can be a visual no-op
+         * in menus and grids.
+         */
         let stickDirection = ''
 
-        if (x <= -0.55) {
-          stickDirection = 'left'
-        } else if (x >= 0.55) {
-          stickDirection = 'right'
-        } else if (y <= -0.55) {
-          stickDirection = 'up'
-        } else if (y >= 0.55) {
-          stickDirection = 'down'
+        if (Math.abs(x) >= Math.abs(y)) {
+          if (Math.abs(x) >= STICK_THRESHOLD) {
+            stickDirection = x < 0 ? 'left' : 'right'
+          }
+        } else if (Math.abs(y) >= STICK_THRESHOLD) {
+          stickDirection = y < 0 ? 'up' : 'down'
         }
 
         const previousStickDirection =
@@ -470,11 +491,44 @@ export function useGamepadInput(
           stickDirection &&
           stickDirection !== previousStickDirection
         ) {
+          // Initial press: emit once, arm the repeat clock.
           emitGameInput({
             input: stickDirection as GameInput,
             player,
             source: 'lstick',
           })
+
+          stickRepeat.current[key] = {
+            direction: stickDirection,
+            armedAt: Date.now(),
+            lastEmit: Date.now(),
+          }
+        } else if (
+          stickDirection &&
+          stickDirection === previousStickDirection
+        ) {
+          // Held: repeat after the initial delay, then on an interval.
+          const repeat = stickRepeat.current[key]
+
+          if (repeat) {
+            const now = Date.now()
+
+            if (
+              now - repeat.armedAt >= STICK_REPEAT_DELAY_MS &&
+              now - repeat.lastEmit >= STICK_REPEAT_INTERVAL_MS
+            ) {
+              emitGameInput({
+                input: stickDirection as GameInput,
+                player,
+                source: 'lstick',
+              })
+
+              repeat.lastEmit = now
+            }
+          }
+        } else {
+          // Returned to the deadzone: disarm repeat.
+          stickRepeat.current[key] = null
         }
 
         previousAxes.current[key] = stickDirection
