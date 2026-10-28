@@ -18,7 +18,7 @@ import { ModeSelect } from './screens/mode-select'
 import { ReadyCheck } from './screens/ready-check'
 import { Tutorial } from './screens/tutorial'
 import { GameSession } from './session/game-session'
-import { DevLab } from './screens/dev-lab'
+
 
 
 function ActiveScreen() {
@@ -41,8 +41,6 @@ function ActiveScreen() {
       return <GameSession />
     case 'gameover':
       return <GameOverScreen />
-    case 'dev':
-      return <DevLab />
   }
 }
 

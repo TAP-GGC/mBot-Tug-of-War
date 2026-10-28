@@ -231,6 +231,7 @@ const BUILD_NAV_STEPS: Partial<Record<GameInput, number>> = {
   down: BUILD_GRID_COLUMNS,
 }
 
+
 function moveBuildCursor(
   currentIndex: number,
   input: GameInput,
@@ -239,39 +240,39 @@ function moveBuildCursor(
 ): number {
   const step = BUILD_NAV_STEPS[input]
 
-  if (step === undefined) {
+  if (step === undefined || length <= 0) {
     return currentIndex
   }
 
-  /*
-   * Wrapped directional walk: stride in `step` chunks modulo the list
-   * length until an unused block is found. A stride that shares a factor
-   * with the list length (e.g. 2-strides over 6 blocks) can never wrap
-   * across the whole list, so fall back to a stride of 1 in that case.
-   */
-  let stride = Math.abs(step) % length || 1
+  const columns = BUILD_GRID_COLUMNS
+  const rows = Math.ceil(length / columns)
+  const currentRow = Math.floor(currentIndex / columns)
+  const currentCol = currentIndex % columns
 
-  {
-    const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
-    if (gcd(stride, length) !== 1) {
-      stride = 1
+  let row = currentRow
+  let col = currentCol
+
+  for (let hop = 0; hop < length; hop += 1) {
+    if (input === 'left') {
+      col = (col - 1 + columns) % columns
+    } else if (input === 'right') {
+      col = (col + 1) % columns
+    } else if (input === 'up') {
+      row = (row - 1 + rows) % rows
+    } else if (input === 'down') {
+      row = (row + 1) % rows
     }
-  }
 
-  const direction = step < 0 ? -1 : 1
+    const candidate = row * columns + col
 
-  let index = currentIndex
-
-  for (let hop = 0; hop < length * stride; hop += 1) {
-    index = (index + direction * stride + length) % length
-
-    if (!used.includes(index)) {
-      return index
+    if (candidate < length && !used.includes(candidate)) {
+      return candidate
     }
   }
 
   return currentIndex
 }
+
 
 /** First unused block at or after `from` (wrap-around), else `from`. */
 function nextUnusedBuildBlock(from: number, used: number[], length: number): number {
@@ -734,6 +735,36 @@ export function BubbleBlitzMicrogame({
   player,
   onResolve,
 }: MicrogameProps<BubblePayload>) {
+
+  const [controllerActive, setControllerActive] = useState(false)
+
+useEffect(() => {
+  const onControllerInput = (event: Event) => {
+    const inputEvent = event as CustomEvent<{
+      player?: PlayerId
+    }>
+
+    if (
+      player !== undefined &&
+      inputEvent.detail?.player !== player
+    ) {
+      return
+    }
+
+    setControllerActive(true)
+  }
+
+  const onMouseMove = () => setControllerActive(false)
+
+  window.addEventListener('pmm:input', onControllerInput)
+  window.addEventListener('mousemove', onMouseMove)
+
+  return () => {
+    window.removeEventListener('pmm:input', onControllerInput)
+    window.removeEventListener('mousemove', onMouseMove)
+  }
+}, [player])
+
   const { payload } = definition
 
  const [aim, setAim] = useState<Record<PlayerId, number>>({
@@ -890,9 +921,10 @@ export function BubbleBlitzMicrogame({
         if (isPopped) return null
 
         const p1Aim =
-          player !== 2 && aim[1] === i && !eliminated[1]
+          controllerActive && player !== 2 && aim[1] === i && !eliminated[1]
+
         const p2Aim =
-          player === 2 && aim[2] === i && !eliminated[2]
+          controllerActive && player !== 1 && aim[2] === i && !eliminated[2]
 
         return (
           <button
@@ -1099,42 +1131,111 @@ useGameInput((event) => {
 
   const remainingSeconds = Math.ceil(attemptRemaining / 1000)
 
+  
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-[clamp(0.5rem,1.2vh,1rem)] p-[clamp(0.5rem,1.2vw,2rem)]">
-      <div className="col-span-2 flex shrink-0 items-center justify-between rounded-2xl border border-border bg-surface/60 px-5 py-3">
-        <div>
-          <p className="font-display text-xs uppercase tracking-[0.2em] text-accent">Match Attack</p>
-          <p className="text-xs text-muted-foreground">Wrong match or timer expiry costs one mistake. You get five.</p>
+    <div className="flex min-w-0 min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3">
+      <div className="flex shrink-0 items-center justify-between gap-4 rounded-2xl border border-border bg-surface/60 px-5 py-3">
+        <div className="min-w-0">
+          <p className="font-display text-xs uppercase tracking-[0.2em] text-accent">
+            Match Attack
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Wrong match or timer expiry costs one mistake. You get five.
+          </p>
         </div>
-        <div className="text-right">
-          <p className="font-display text-xs uppercase tracking-[0.16em] text-muted-foreground">Mistakes</p>
-          <div className="mt-1 flex gap-1.5" aria-label={`${mistakes} of ${maxMistakes} mistakes used`}>
-            {Array.from({ length: maxMistakes }, (_, i) => <span key={i} className={cn('h-3 w-8 rounded-full border', i < mistakes ? 'border-danger bg-danger' : 'border-border bg-background/40')} />)}
+
+        <div className="shrink-0 text-right">
+          <p className="font-display text-xs uppercase tracking-[0.16em] text-muted-foreground">
+            Mistakes
+          </p>
+          <div
+            className="mt-1 flex gap-1.5"
+            aria-label={`${mistakes} of ${maxMistakes} mistakes used`}
+          >
+            {Array.from({ length: maxMistakes }, (_, i) => (
+              <span
+                key={i}
+                className={cn(
+                  'h-3 w-8 rounded-full border',
+                  i < mistakes
+                    ? 'border-danger bg-danger'
+                    : 'border-border bg-background/40',
+                )}
+              />
+            ))}
           </div>
-          <p className="mt-1 font-mono text-xs text-muted-foreground">{remainingSeconds}s this attempt</p>
+          <p className="mt-1 font-mono text-xs text-muted-foreground">
+            {remainingSeconds}s this attempt
+          </p>
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 gap-[clamp(0.5rem,1.5vw,2rem)]">
-        <div className="flex min-h-0 flex-1 flex-col gap-[clamp(0.25rem,0.8vh,0.75rem)] overflow-y-auto">
-          <p className="shrink-0 font-display text-xs uppercase tracking-[0.2em] text-primary">Concepts</p>
-          {payload.left.map((item, i) => (
-            <button key={item} type="button" disabled={!active || matched.includes(i)} onClick={() => { if (!active || matched.includes(i)) return; setSelectedLeft(i); setSelectedRight(null); setMatchSide('right') }} className={cn('flex min-h-[2.25rem] w-full flex-1 items-center justify-between rounded-2xl border-2 px-[clamp(0.5rem,1.5vw,1.25rem)] text-left text-[clamp(0.72rem,0.9vw+0.35vh,1rem)] font-mono transition-all', matched.includes(i) && 'border-success bg-success/10 opacity-50', selectedLeft === i && !matched.includes(i) ? 'border-accent bg-accent/10 -translate-x-1 ring-2 ring-accent/20' : 'border-border bg-surface/70')}>
-              <span className="truncate">{item}</span>{matched.includes(i) && <span className="font-display text-success">✓</span>}
-            </button>
-          ))}
+      <div className="flex min-h-0 min-w-0 flex-1 justify-center gap-4 overflow-hidden">
+        <div className="flex min-h-0 min-w-0 w-1/2 flex-col gap-2">
+          <p className="shrink-0 font-display text-xs uppercase tracking-[0.2em] text-primary">
+            Concepts
+          </p>
+
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden">
+            {payload.left.map((item, i) => (
+              <button
+                key={item}
+                type="button"
+                disabled={!active || matched.includes(i)}
+                onClick={() => {
+                  if (!active || matched.includes(i)) return
+                  setSelectedLeft(i)
+                  setSelectedRight(null)
+                  setMatchSide('right')
+                }}
+                className={cn(
+                  'flex min-h-12 w-full shrink-0 items-center justify-between rounded-2xl border-2 px-3 py-3 text-left text-sm font-mono transition-all',
+                  matched.includes(i) && 'border-success bg-success/10 opacity-50',
+                  selectedLeft === i && !matched.includes(i)
+                    ? 'border-accent bg-accent/10 ring-2 ring-accent/20'
+                    : 'border-border bg-surface/70',
+                )}
+              >
+                <span className="break-words">{item}</span>
+                {matched.includes(i) && (
+                  <span className="ml-2 shrink-0 font-display text-success">✓</span>
+                )}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-[clamp(0.25rem,0.8vh,0.75rem)] overflow-y-auto">
-          <p className="shrink-0 font-display text-xs uppercase tracking-[0.2em] text-secondary">{selectedLeft === null ? 'Select a concept first' : 'Choose its match'}</p>
-          {payload.right.map((item, i) => {
-            const isMatched = matched.includes(payload.pairs.indexOf(i))
-            return <button key={item} type="button" disabled={!active || selectedLeft === null || isMatched} onClick={() => {
-              if (!active || selectedLeft === null || isMatched) return
 
-              chooseRight(i, player ?? 1)
+        <div className="flex min-h-0 min-w-0 w-1/2 flex-col gap-2">
+          <p className="shrink-0 font-display text-xs uppercase tracking-[0.2em] text-secondary">
+            {selectedLeft === null ? 'Select a concept first' : 'Choose its match'}
+          </p>
 
-            }} className={cn('flex min-h-[2.25rem] w-full flex-1 items-center rounded-2xl border-2 px-[clamp(0.5rem,1.5vw,1.25rem)] text-left text-[clamp(0.72rem,0.9vw+0.35vh,1rem)] font-mono transition-all', isMatched && 'border-success bg-success/10 opacity-50', selectedRight === i && selectedLeft !== null && !isMatched ? 'border-accent bg-accent/10 translate-x-1 ring-2 ring-accent/20' : 'border-border bg-surface/70 hover:translate-x-1 hover:border-secondary')}><span className="truncate">{item}</span></button>
-          })}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden">
+            {payload.right.map((item, i) => {
+              const isMatched = matched.includes(payload.pairs.indexOf(i))
+
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  disabled={!active || selectedLeft === null || isMatched}
+                  onClick={() => {
+                    if (!active || selectedLeft === null || isMatched) return
+                    chooseRight(i, player ?? 1)
+                  }}
+                  className={cn(
+                    'flex min-h-12 w-full shrink-0 items-center rounded-2xl border-2 px-3 py-3 text-left text-sm font-mono transition-all',
+                    isMatched && 'border-success bg-success/10 opacity-50',
+                    selectedRight === i && selectedLeft !== null && !isMatched
+                      ? 'border-accent bg-accent/10 ring-2 ring-accent/20'
+                      : 'border-border bg-surface/70 hover:border-secondary',
+                  )}
+                >
+                  <span className="break-words">{item}</span>
+                </button>
+              )
+            })}
+          </div>
         </div>
       </div>
     </div>
@@ -1871,20 +1972,23 @@ export function AlgorithmArenaMicrogame({
   )
 
   const cell = (r: number, c: number) => {
-    if (
-      positions[1][0] === r &&
-      positions[1][1] === c
-    ) {
-      return <span className="text-base">🤖</span>
-    }
+    if (positions[1][0] === r && positions[1][1] === c) {
+  return (
+    <span className="flex flex-col items-center leading-none" title="Player 1">
+      <span className="text-[8px] font-black text-cyan-400">P1</span>
+      <span className="text-base">🤖</span>
+    </span>
+  )
+}
 
-    if (
-      !isSolo &&
-      positions[2][0] === r &&
-      positions[2][1] === c
-    ) {
-      return <span className="text-base">🤖</span>
-    }
+if (!isSolo && positions[2][0] === r && positions[2][1] === c) {
+  return (
+    <span className="flex flex-col items-center leading-none" title="Player 2">
+      <span className="text-[8px] font-black text-pink-400">P2</span>
+      <span className="text-base">🤖</span>
+    </span>
+  )
+}
 
     if (
       payload.crown[0] === r &&

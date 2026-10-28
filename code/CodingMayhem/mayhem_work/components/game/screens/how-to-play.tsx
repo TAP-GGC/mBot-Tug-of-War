@@ -23,10 +23,8 @@ const EXTRA_CONTROLS: { input: ControlInput; label: string }[] = [
 
 export function HowToPlay() {
   const { state, dispatch } = useGame()
-  const fromBriefing = state.howToOrigin === 'briefing'
-
-  const back = () => dispatch({ type: 'GO_TO', screen: fromBriefing ? 'briefing' : 'menu' })
-  const start = () => dispatch(fromBriefing ? { type: 'START_SESSION' } : { type: 'GO_TO', screen: 'mode' })
+  const back = () => dispatch({ type: 'GO_TO', screen: 'menu' })
+  const start = () => dispatch({ type: 'GO_TO', screen: 'mode' })
 
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-10 py-10">

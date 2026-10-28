@@ -27,7 +27,11 @@ import { SuccessOverlay } from './success-overlay'
  * side-by-side panels). Every other kind is mounted once per player in split
  * screen, each half wrapped in a PlayerInputScope.
  */
-const SHARED_VERSUS_KINDS = new Set(['code-build', 'bubble-blitz'])
+const SHARED_VERSUS_KINDS = new Set([
+  'code-build',
+  'bubble-blitz',
+  'algorithm-arena',
+])
 
 const INTRO_PLAYERS: Record<SessionState['mode'], PlayerId[]> = {
   solo: [1],
@@ -369,11 +373,12 @@ function PlayPhase({ session, paused }: { session: SessionState; paused: boolean
   if (!family) return session.microgame
 
   return {
-    ...generateMicrogame(
-      session.difficulty,
-      session.round * 100 + 2,
-      family,
-    ),
+   ...generateMicrogame(
+  session.difficulty,
+  session.round * 100 + 2,
+  family,
+  session.language,
+),
     timeLimit: session.microgame.timeLimit,
   }
 }, [
