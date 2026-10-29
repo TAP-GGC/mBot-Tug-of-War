@@ -4,6 +4,7 @@ import { HelpCircle, LogOut, Play, RotateCcw } from 'lucide-react'
 import { ArcadeButton } from '../arcade-button'
 import { OverlayShell } from '../overlay-shell'
 import { ThemeToggle } from '../theme-toggle'
+import { playGameSound } from '@/lib/game/sounds'
 
 interface PauseMenuProps {
   selectedIndex: number
@@ -30,8 +31,11 @@ export function PauseMenu({
         <ArcadeButton
           size="lg"
           tone="success"
-          onClick={onResume}
-          className={selectedIndex === 0 ? 'scale-105 ring-2 ring-yellow-300' : ''}
+          onClick={() => {
+          playGameSound('select', 0.65)
+          onResume()
+        }}
+          className=""
         >
           <Play className="size-5 fill-current" aria-hidden="true" />
           Resume

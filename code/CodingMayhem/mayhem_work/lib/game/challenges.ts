@@ -138,6 +138,139 @@ const choiceChallenges = [
   },
 ]
 
+const vocabularyChallenges: Record<
+  Difficulty,
+  Array<{
+    question: string
+    options: string[]
+    answer: string
+    explanation: string
+  }>
+> = {
+  easy: [
+    {
+      question: 'What is a variable?',
+      options: [
+        'A named place to store a value',
+        'A type of computer',
+        'A programming mistake',
+        'A command to stop a program',
+      ],
+      answer: 'A named place to store a value',
+      explanation: 'A variable gives a name to a value that a program can use.',
+    },
+    {
+      question: 'What does a loop do?',
+      options: [
+        'Repeats instructions',
+        'Deletes every variable',
+        'Turns off the computer',
+        'Always stops a program',
+      ],
+      answer: 'Repeats instructions',
+      explanation: 'A loop runs a block of instructions repeatedly.',
+    },
+  ],
+  medium: [
+    {
+      question: 'What is a parameter?',
+      options: [
+        'A named input a function can receive',
+        'A syntax error',
+        'A database table',
+        'A loop that never ends',
+      ],
+      answer: 'A named input a function can receive',
+      explanation: 'Parameters define the inputs a function can accept.',
+    },
+    {
+      question: 'What is a Boolean value?',
+      options: [
+        'A true-or-false value',
+        'A list of files',
+        'A reusable class only',
+        'A type of loop',
+      ],
+      answer: 'A true-or-false value',
+      explanation: 'Boolean values represent either true or false.',
+    },
+  ],
+  hard: [
+    {
+      question: 'What does recursion mean?',
+      options: [
+        'A function calls itself',
+        'A variable stores only text',
+        'A program has no functions',
+        'A database deletes a record',
+      ],
+      answer: 'A function calls itself',
+      explanation: 'Recursive solutions call themselves and need a stopping condition.',
+    },
+    {
+      question: 'What is variable scope?',
+      options: [
+        'Where a variable can be accessed',
+        'How fast a monitor refreshes',
+        'The number of comments in code',
+        'The size of a keyboard',
+      ],
+      answer: 'Where a variable can be accessed',
+      explanation: 'Scope determines where a name is visible and usable in a program.',
+    },
+  ],
+  extreme: [
+    {
+      question: 'What is a race condition?',
+      options: [
+        'A result depends on the timing of concurrent operations',
+        'An algorithm always runs in constant time',
+        'A compiler automatically fixes every bug',
+        'A database contains duplicate column names',
+      ],
+      answer: 'A result depends on the timing of concurrent operations',
+      explanation: 'Race conditions occur when concurrent operations interact and timing affects the outcome.',
+    },
+    {
+      question: 'What does Big O notation describe?',
+      options: [
+        'How resource requirements grow as input size increases',
+        'The number of comments in a program',
+        'The programming language a computer prefers',
+        'The exact runtime on every computer',
+      ],
+      answer: 'How resource requirements grow as input size increases',
+      explanation: 'Big O describes an asymptotic growth bound, commonly used to analyze time or space complexity.',
+    },
+  ],
+}
+
+
+function makeVocabularyPayload(difficulty: Difficulty): ChoicePayload {
+  const challenge = pick(vocabularyChallenges[difficulty])
+  const options = shuffle(challenge.options)
+
+  const examples: Record<string, string> = {
+    'What is a variable?': 'score = 10\nplayer_name = "Alex"',
+    'What does a loop do?': 'for i in range(3):\n    print(i)',
+    'What is a parameter?': 'def greet(name):\n    print(name)',
+    'What is a Boolean value?': 'is_ready = True',
+    'What does recursion mean?': 'def count_down(n):\n    if n > 0:\n        return count_down(n - 1)',
+    'What is variable scope?': 'def greet():\n    message = "Hello"\n    print(message)',
+    'What is a race condition?': 'Thread A: read(balance)\nThread B: read(balance)\nBoth update the same balance',
+    'What does Big O notation describe?': 'for item in items:\n    print(item)  # O(n)',
+  }
+
+  return {
+    code: examples[challenge.question] ?? '',
+    question: challenge.question,
+    options,
+    correctIndex: options.indexOf(challenge.answer),
+    explanation: challenge.explanation,
+  }
+}
+
+
 const bugChallenges = [
   () => ({
     code: ['def greet(name):', '    message = "Hi " + name', '    print(mesage)', 'greet("Ada")'],
@@ -3533,16 +3666,16 @@ export function familiesForDifficulty(difficulty: Difficulty, language: CodingLa
 
   const families =
     level === 1
-      ? ['bubble', 'choice', 'match', 'dodge', 'boolean', 'loop', 'build', 'loop-count']
+      ? ['bubble', 'choice', 'match', 'dodge', 'boolean', 'loop', 'build', 'loop-count','vocabulary']
       : level === 2
-        ? ['bubble', 'bug', 'match', 'build', 'dodge', 'boolean', 'loop', 'function', 'loop-count']
+        ? ['bubble', 'bug', 'match', 'build', 'dodge', 'boolean', 'loop', 'function', 'loop-count','vocabulary']
         : level === 3
-          ? ['bug', 'build', 'choice', 'match', 'dodge', 'boolean', 'loop', 'function', 'complexity', 'loop-count', 'algorithm']
-          : ['bug', 'build', 'choice', 'match', 'bubble', 'dodge', 'boolean', 'loop', 'function', 'complexity', 'loop-count', 'algorithm']
+          ? ['bug', 'build', 'choice', 'match', 'dodge', 'boolean', 'loop', 'function', 'complexity', 'loop-count', 'algorithm','vocabulary']
+          : ['bug', 'build', 'choice', 'match', 'bubble', 'dodge', 'boolean', 'loop', 'function', 'complexity', 'loop-count', 'algorithm','vocabulary']
 
   if (language === 'python') return families
 
-  return families.filter((family) => family !== 'bug' && family !== 'choice')
+  return families.filter((family) => family !== 'bug' && family !== 'choice' )
 }
 
 /*
@@ -3616,11 +3749,33 @@ function drawVariant(slot: string, variantCount: number): number {
   return drawn
 }
 
-export function generateMicrogame(difficulty: Difficulty, serial = 0, forcedFamily?: 'bubble' | 'choice' | 'match' | 'dodge' | 'boolean' | 'loop' | 'function' | 'complexity' | 'bug' | 'build' | 'loop-count' | 'algorithm', language: CodingLanguage = 'python'): MicrogameDefinition {
+export function generateMicrogame(difficulty: Difficulty, serial = 0, forcedFamily?: 'bubble' | 'choice' | 'match' | 'dodge' | 'boolean' | 'loop' | 'function' | 'complexity' | 'bug' | 'build' | 'loop-count' | 'algorithm' | 'vocabulary', language: CodingLanguage = 'python'): MicrogameDefinition {
   const level = { easy: 1, medium: 2, hard: 3, extreme: 4 }[difficulty]
   const families = familiesForDifficulty(difficulty, language)
 
   const family = forcedFamily ?? pick(families)
+
+  if (family === 'vocabulary') {
+  const payload = makeVocabularyPayload(difficulty)
+
+  return {
+    id: uniqueId(`vocabulary-${serial}`),
+    kind: 'quick-choice',
+    mechanic: 'predict',
+    name: 'CODE VOCABULARY',
+    description: 'Learn the language of programming.',
+    objective: payload.question,
+    controls: [
+      { input: 'cross', label: 'Answer 1' },
+      { input: 'circle', label: 'Answer 2' },
+      { input: 'square', label: 'Answer 3' },
+      { input: 'triangle', label: 'Answer 4' },
+    ],
+    difficulty,
+    timeLimit: timeLimitFor(difficulty),
+    payload,
+  }
+}
   const choiceControls = [
     { input: 'cross' as const, label: 'Answer 1' },
     { input: 'circle' as const, label: 'Answer 2' },

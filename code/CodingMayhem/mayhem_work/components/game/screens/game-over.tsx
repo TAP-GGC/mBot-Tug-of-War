@@ -15,6 +15,7 @@ import { useGameInput } from '@/lib/game/input'
 import { ArcadeButton } from '../arcade-button'
 import { DifficultyBadge } from '../difficulty-badge'
 import { RobotSprite } from '../robot-sprite'
+import { playGameSound } from '@/lib/game/sounds'
 
 
 
@@ -44,6 +45,9 @@ function StatCard({
 }
 
 export function GameOverScreen() {
+  useEffect(() => {
+  playGameSound('gameOver', 0.9)
+  }, [])
   const { state, dispatch } = useGame()
   const session = state.session
 

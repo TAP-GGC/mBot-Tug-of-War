@@ -10,6 +10,7 @@ import type { GameMode } from '@/lib/game/types'
 import { ArcadeButton } from '../arcade-button'
 import { RobotStatus } from '../robot-status'
 import { ScreenHeader } from '../screen-header'
+import { playGameSound } from '@/lib/game/sounds'
 
 const CARD_STYLE: Record<
   GameMode,
@@ -49,13 +50,12 @@ function ModeCard({
 
   return (
     <article
-     className={`arcade-panel group relative flex min-h-[30rem] h-full flex-col overflow-hidden rounded-3xl p-8 transition-all duration-300 ${
-        selected
-          ? 'arcade-glow scale-[1.02] -translate-y-2 ring-2 ring-[var(--glow-color)]'
-          : ''
-      }`}
-      style={{ '--glow-color': style.color } as CSSProperties}
-    >
+  onMouseEnter={() => playGameSound('hover')}
+  className={`arcade-panel group relative flex min-h-[30rem] h-full flex-col overflow-hidden rounded-3xl p-8 transition-all duration-300 ease-out hover:-translate-y-2 hover:scale-[1.02] hover:brightness-110 hover:shadow-xl hover:ring-2 hover:ring-[var(--glow-color)] ${
+    ''
+  }`}
+  style={{ '--glow-color': style.color } as CSSProperties}
+>
       <div
         className="absolute inset-x-0 top-0 h-1.5"
         style={{

@@ -64,6 +64,7 @@ interface GameHUDProps {
 
 export function GameHUD({ session, remainingMs, totalMs, onPause }: GameHUDProps) {
   const isSolo = session.mode === 'solo'
+  const isVirtualSolo = isSolo && session.robotMode === 'virtual'
   const { state } = useGame()
   const langBadge = state.language === 'java' ? 'Java' : 'Py'
 
@@ -106,14 +107,77 @@ export function GameHUD({ session, remainingMs, totalMs, onPause }: GameHUDProps
         )}
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-1 px-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 px-4">
+  {isVirtualSolo ? (
+    <>
+      <div className="flex items-center justify-between">
         <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-          {isSolo ? 'mBot Distance' : 'mBot Position'}
+          Stage {session.stage} Progress
         </span>
-        <div className="pt-4">
-          <RobotStatus mode={session.mode} value={session.robot} />
-        </div>
+        <span className="font-mono text-xs font-bold">
+          {Math.min(session.stageProgress, 8)}/8
+        </span>
       </div>
+
+      <div
+        className="h-3 overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+        aria-label="Stage progress"
+        aria-valuemin={0}
+        aria-valuemax={8}
+        aria-valuenow={Math.min(session.stageProgress, 8)}
+      >
+        <div
+          className="h-full rounded-full transition-all duration-300"
+          style={{
+            width: `${Math.min(100, (session.stageProgress / 8) * 100)}%`,
+            background: 'var(--accent)',
+          }}
+        />
+      </div>
+
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+          Health
+        </span>
+        <span
+          className="font-mono text-xs font-bold"
+          style={{
+            color: session.health <= 25 ? 'var(--danger)' : 'var(--success)',
+          }}
+        >
+          {session.health}%
+        </span>
+      </div>
+
+      <div
+        className="h-2 overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+        aria-label="Health"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={session.health}
+      >
+        <div
+          className="h-full rounded-full transition-all duration-300"
+          style={{
+            width: `${session.health}%`,
+            background: session.health <= 25 ? 'var(--danger)' : 'var(--success)',
+          }}
+        />
+      </div>
+    </>
+  ) : (
+    <>
+      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+        {isSolo ? 'mBot Distance' : 'mBot Position'}
+      </span>
+      <div className="pt-4">
+        <RobotStatus mode={session.mode} value={session.robot} />
+      </div>
+    </>
+  )}
+</div>
 
       <div className="flex items-center gap-4">
         <div className="flex flex-col items-center">

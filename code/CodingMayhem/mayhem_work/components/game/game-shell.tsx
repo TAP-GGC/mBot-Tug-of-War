@@ -1,7 +1,7 @@
 'use client'
 
 import { GameProvider, useGame } from '@/lib/game/game-context'
-import { MusicProvider } from '@/lib/game/music'
+import { MusicProvider, useMusic } from '@/lib/game/music'
 import { useGameInput } from '@/lib/game/input'
 import { useEffect, useState } from 'react'
 import { ArcadeBackground } from './arcade-background'
@@ -18,6 +18,7 @@ import { ModeSelect } from './screens/mode-select'
 import { ReadyCheck } from './screens/ready-check'
 import { Tutorial } from './screens/tutorial'
 import { GameSession } from './session/game-session'
+
 
 
 
@@ -161,6 +162,19 @@ if (event.input === 'left' || event.input === 'right') {
   }
 }
 
+function MenuMusicTransition() {
+  const { state } = useGame()
+  const { stopExtremePreview } = useMusic()
+
+  useEffect(() => {
+    if (state.screen === 'menu' || state.screen === 'difficulty') { 
+      stopExtremePreview(true)
+    }
+  }, [state.screen, stopExtremePreview])
+
+  return null
+}
+
 function ShellFrame() {
   const { state } = useGame()
   return (
@@ -181,6 +195,7 @@ export function GameShell() {
   return (
     <GameProvider>
       <MusicProvider>
+        <MenuMusicTransition />
         <ShellFrame />
       </MusicProvider>
     </GameProvider>

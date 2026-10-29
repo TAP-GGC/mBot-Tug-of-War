@@ -88,10 +88,8 @@ export function MainMenu() {
     }
   })
 
-  const highlight = (index: number) =>
-    selected === index
-      ? 'ring-4 ring-primary ring-offset-4 ring-offset-background scale-[1.03]'
-      : 'hover:scale-[1.03]'
+  const highlight = () =>
+  'ring-0 ring-transparent transition-all duration-200 ease-out hover:scale-[1.03] hover:-translate-y-1 hover:ring-2 hover:ring-primary hover:ring-offset-2 hover:ring-offset-background'
 
   return (
     <div className="relative flex min-h-screen flex-col px-10 py-8">
@@ -172,7 +170,7 @@ export function MainMenu() {
             size="xl"
             tone="accent"
             onClick={menuItems[0].action}
-            className={highlight(0)}
+            className={highlight()}
           >
             <Play className="size-6 fill-current" aria-hidden="true" />
             Play
@@ -182,25 +180,11 @@ export function MainMenu() {
             size="lg"
             tone={tutorialDone === false ? 'accent' : 'neutral'}
             onClick={menuItems[1].action}
-            className={highlight(1)}
+            className={highlight()}
           >
             <GraduationCap className="size-5" aria-hidden="true" />
             {tutorialDone === false ? 'Start Here · Tutorial' : 'Tutorial'}
           </ArcadeButton>
-
-         
-
-          {process.env.NODE_ENV === 'development' && (
-            <ArcadeButton
-              size="lg"
-              tone="neutral"
-              onClick={menuItems[2].action}
-              className={highlight(2)}
-            >
-              <FlaskConical className="size-5" aria-hidden="true" />
-              Dev Lab
-            </ArcadeButton>
-          )}
 
           {tutorialDone === false && (
             <p className="text-center text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">

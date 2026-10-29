@@ -11,6 +11,9 @@ import { ArcadeButton } from '../arcade-button'
 import { DifficultyPips } from '../difficulty-badge'
 import { ScreenHeader } from '../screen-header'
 import { useGameInput } from '@/lib/game/input'
+import { playGameSound } from '@/lib/game/sounds'
+import { useMusic } from '@/lib/game/music'
+
 
 const ICONS: Record<Difficulty, typeof Zap> = {
   easy: Sprout,
@@ -24,11 +27,15 @@ function DifficultyCard({
   onSelect,
   selected,
   extremeRumble,
+  previewExtreme,
+  stopExtremePreview,
 }: {
   difficulty: Difficulty
   onSelect: () => void
   selected: boolean
   extremeRumble: boolean
+  previewExtreme: () => void
+  stopExtremePreview: () => void
 }) {
   const info = DIFFICULTIES[difficulty]
   const Icon = ICONS[difficulty]
@@ -37,14 +44,27 @@ function DifficultyCard({
 
   return (
     <article
+      onMouseEnter={() => {
+  playGameSound('hover', 0.2)
+
+  if (difficulty === 'extreme') {
+    previewExtreme()
+  }
+}}
+      onMouseLeave={() => {
+        if (difficulty === 'extreme') {
+          stopExtremePreview()
+        }
+      }}
+    
           className={cn(
       'arcade-panel group relative flex flex-col overflow-hidden rounded-3xl p-6 transition-all duration-300',
       intensity === 4 && 'hover:animate-shake',
       intensity === 4 && extremeRumble && 'animate-extreme-shake',
-'ring-1',
-'hover:ring-4',
-'hover:brightness-125',
-selected && 'scale-[1.03] -translate-y-2 ring-4 brightness-125 shadow-2xl z-10',
+'ring-1 ring-transparent',
+'hover:-translate-y-2 hover:scale-[1.02] hover:brightness-110 hover:shadow-xl',
+'hover:ring-2',
+selected && 'scale-[1.02] -translate-y-1 ring-2 brightness-110 shadow-xl z-10',
     )}
        style={
   {
@@ -52,6 +72,7 @@ selected && 'scale-[1.03] -translate-y-2 ring-4 brightness-125 shadow-2xl z-10',
     '--tw-ring-color': color,
   } as CSSProperties
 }
+
     >
       <div
         className="pointer-events-none absolute inset-0 opacity-60 transition-opacity duration-300 group-hover:opacity-100"
@@ -96,16 +117,25 @@ selected && 'scale-[1.03] -translate-y-2 ring-4 brightness-125 shadow-2xl z-10',
         {info.description}
       </p>
 
-      <ArcadeButton size="md" color={color} className="relative mt-6 w-full" onClick={onSelect}>
-        Select
-      </ArcadeButton>
+     <ArcadeButton
+  size="md"
+  color={color}
+  className="relative mt-6 w-full"
+  onClick={() => {
+    playGameSound('confirmation', 0.75)
+    onSelect()
+  }}
+>
+  Select
+</ArcadeButton>
     </article>
   )
 }
 
 export function DifficultySelect() {
-  const { state, dispatch } = useGame()
-  const [selected, setSelected] = useState(0)
+const { state, dispatch } = useGame()
+const { previewExtreme, stopExtremePreview, confirmExtreme } = useMusic()
+const [selected, setSelected] = useState(0)
 const [extremeRumble, setExtremeRumble] = useState(false)
   useGameInput((event) => {
   if (event.player !== 1) return
@@ -115,6 +145,14 @@ const [extremeRumble, setExtremeRumble] = useState(false)
       const next =
         (current + direction + DIFFICULTY_ORDER.length) %
         DIFFICULTY_ORDER.length
+
+        if (next === 3) {
+  previewExtreme()
+} else {
+  stopExtremePreview()
+}
+
+        playGameSound('select', 0.45)
 
       // Extreme = index 3
       if (next === 3) {
@@ -156,12 +194,20 @@ const [extremeRumble, setExtremeRumble] = useState(false)
     moveSelection(1)
   }
 
-  if (event.input === 'cross') {
-    dispatch({
-      type: 'SELECT_DIFFICULTY',
-      difficulty: DIFFICULTY_ORDER[selected],
-    })
+if (event.input === 'cross') {
+  playGameSound('go', 0.8)
+
+  const difficulty = DIFFICULTY_ORDER[selected]
+
+  if (difficulty === 'extreme') {
+    confirmExtreme()
   }
+
+  dispatch({
+    type: 'SELECT_DIFFICULTY',
+    difficulty,
+  })
+}
 
   if (event.input === 'circle') {
     dispatch({ type: 'GO_TO', screen: 'mode' })
@@ -180,13 +226,21 @@ const [extremeRumble, setExtremeRumble] = useState(false)
       <div className="mt-12 grid grid-cols-4 gap-6">
         {DIFFICULTY_ORDER.map((d) => (
          <DifficultyCard
+         previewExtreme={previewExtreme}
+stopExtremePreview={stopExtremePreview}
   key={d}
   difficulty={d}
   selected={selected === DIFFICULTY_ORDER.indexOf(d)}
   extremeRumble={extremeRumble}
-  onSelect={() =>
-    dispatch({ type: 'SELECT_DIFFICULTY', difficulty: d })
+ onSelect={() => {
+  playGameSound('confirmation', 0.75)
+
+  if (d === 'extreme') {
+    confirmExtreme()
   }
+
+  dispatch({ type: 'SELECT_DIFFICULTY', difficulty: d })
+}}
 />
         ))}
       </div>

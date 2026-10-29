@@ -1,5 +1,6 @@
 import { forwardRef, type ButtonHTMLAttributes, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
+import { playGameSound } from '@/lib/game/sounds'
 
 export type ArcadeTone = 'primary' | 'secondary' | 'accent' | 'success' | 'danger' | 'neutral'
 
@@ -27,7 +28,16 @@ export interface ArcadeButtonProps extends ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 export const ArcadeButton = forwardRef<HTMLButtonElement, ArcadeButtonProps>(function ArcadeButton(
-  { tone = 'primary', size = 'md', color, className, style, type = 'button', ...props },
+  {
+  tone = 'primary',
+  size = 'md',
+  color,
+  className,
+  style,
+  type = 'button',
+  onMouseEnter,
+  ...props
+},
   ref,
 ) {
   const t = TONES[tone]
@@ -35,6 +45,12 @@ export const ArcadeButton = forwardRef<HTMLButtonElement, ArcadeButtonProps>(fun
     <button
       ref={ref}
       type={type}
+      onMouseEnter={(event) => {
+  onMouseEnter?.(event)
+  if (!event.defaultPrevented) {
+    playGameSound('hover')
+  }
+}}
       className={cn(
         'arcade-btn font-display inline-flex select-none items-center justify-center uppercase tracking-wide',
         SIZES[size],

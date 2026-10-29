@@ -95,6 +95,9 @@ function freshSession(
     roundsPlayed: 0,
     streak: 0,
     bestStreak: 0,
+    stage: 1,
+    stageProgress: 0,
+    health: 100,
     robot: mode === 'solo' ? RULES.solo.startDistance : 0,
     scores: { 1: 0, 2: 0 },
     roundResults: {},
@@ -135,19 +138,32 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
 }
 
+
 function resolveSoloRound(session: SessionState, result: RoundResult): SessionState {
   const robotBefore = session.robot
   const success = result.outcome === 'success'
+  const virtualSolo = session.robotMode === 'virtual'
+
   const robot = success
     ? clamp(robotBefore + RULES.solo.push, 0, 100)
     : clamp(robotBefore - RULES.solo.pull, 0, 100)
+
   const streak = success ? session.streak + 1 : 0
 
-  /*
-   * A winning answer that pushes the robot all the way to
-   * 100% safety ends the session immediately.
-   */
-  const won = robot >= 100
+  // Virtual Solo tracks stage progress and health separately.
+  const stageProgress = virtualSolo
+    ? session.stageProgress + (success ? 1 : 0)
+    : session.stageProgress
+
+  const health = virtualSolo
+    ? Math.max(0, session.health - (success ? 0 : 25))
+    : session.health
+
+  const stageComplete = virtualSolo && stageProgress >= 8
+  const won = !virtualSolo && robot >= 100
+  const isOver = virtualSolo
+    ? health <= 0
+    : won || robot <= 0
 
   return {
     ...session,
@@ -156,11 +172,13 @@ function resolveSoloRound(session: SessionState, result: RoundResult): SessionSt
     score: success ? session.score + 1 : session.score,
     streak,
     bestStreak: Math.max(session.bestStreak, streak),
+    stageProgress,
+    health,
     robot,
     lastRound: { ...result, robotBefore, robotAfter: robot },
     acknowledged: {},
     winner: won ? 1 : session.winner,
-    isOver: won || robot <= 0,
+    isOver,
   }
 }
 
@@ -212,9 +230,51 @@ function finishVersusRound(
 }
 
 function advanceToNextRound(session: SessionState): SessionState {
-  const microgame = getNextMicrogame(session.difficulty, session.history, session.language)
+  const virtualSolo =
+    session.mode === 'solo' && session.robotMode === 'virtual'
+
+  const stageComplete =
+    virtualSolo && session.stageProgress >= 8
+
+  if (!virtualSolo) {
+    const microgame = getNextMicrogame(
+      session.difficulty,
+      session.history,
+      session.language,
+    )
+
+    return {
+      ...session,
+      round: session.round + 1,
+      phase: 'intro',
+      microgame,
+      lastRound: null,
+      roundResults: {},
+      roundWinner: null,
+      pendingRobotWinner: null,
+      history: [...session.history, microgame.id],
+    }
+  }
+
+  const nextStage = stageComplete ? session.stage + 1 : session.stage
+
+  const nextDifficulty: Difficulty = stageComplete
+    ? session.stage < 4
+      ? (['easy', 'medium', 'hard', 'extreme'][session.stage] as Difficulty)
+      : 'extreme'
+    : session.difficulty
+
+  const microgame = getNextMicrogame(
+    nextDifficulty,
+    session.history,
+    session.language,
+  )
+
   return {
     ...session,
+    difficulty: nextDifficulty,
+    stage: nextStage,
+    stageProgress: stageComplete ? 0 : session.stageProgress,
     round: session.round + 1,
     phase: 'intro',
     microgame,
@@ -225,6 +285,7 @@ function advanceToNextRound(session: SessionState): SessionState {
     history: [...session.history, microgame.id],
   }
 }
+
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {

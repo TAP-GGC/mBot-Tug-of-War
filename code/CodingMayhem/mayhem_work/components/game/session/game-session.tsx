@@ -19,6 +19,7 @@ import { FailureOverlay } from './failure-overlay'
 import { MicrogameIntro } from './microgame-intro'
 import { MicrogameScreen } from './microgame-screen'
 import { SuccessOverlay } from './success-overlay'
+import { playGameSound } from '@/lib/game/sounds'
 
 
 
@@ -311,15 +312,87 @@ function SoloContinueInput() {
 
 function ResultOverlay({ session }: { session: SessionState }) {
   const { dispatch } = useGame()
-  const last = session.lastRound
-  if (!last) return null
-  const isSolo = session.mode === 'solo'
-  if (!isSolo) return <VersusResultOverlay session={session} />
+const last = session.lastRound
 
-  if (last.outcome === 'success') {
-    return <SuccessOverlay player={undefined} action="Push!" explanation={last.explanation} />
+const previousResult = useRef<string | null>(null)
+
+useEffect(() => {
+  if (!last) {
+    previousResult.current = null
+    return
   }
 
+  const resultKey = `${last.outcome}-${session.stage}-${session.stageProgress}`
+
+  if (previousResult.current === resultKey) return
+  previousResult.current = resultKey
+
+  if (last.outcome === 'success') {
+    if (session.robotMode === 'virtual' && session.stageProgress >= 8) {
+      playGameSound('stageClear', 0.9)
+    } else {
+      playGameSound('correct', 0.75)
+    }
+  } else if (last.outcome === 'timeout') {
+    playGameSound('timeout', 0.8)
+  } else {
+    playGameSound('wrong', 0.75)
+  }
+}, [last, session.stage, session.stageProgress, session.robotMode])
+
+if (!last) return null
+  const isSolo = session.mode === 'solo'
+  if (!isSolo) return <VersusResultOverlay session={session} />
+if (last.outcome === 'success') {
+  const isVirtualSolo = session.robotMode === 'virtual'
+  const stageComplete = isVirtualSolo && session.stageProgress >= 8
+
+  if (stageComplete) {
+    const nextDifficulty =
+      session.stage < 4
+        ? (['easy', 'medium', 'hard', 'extreme'][session.stage])
+        : 'extreme'
+
+    return (
+      <div className="pointer-events-auto absolute inset-0 z-50 flex items-center justify-center bg-background/90 p-6 backdrop-blur-sm">
+        <div className="w-full max-w-xl rounded-3xl border-2 border-accent bg-card p-8 text-center shadow-2xl">
+          <p className="font-display text-sm font-bold uppercase tracking-[0.3em] text-accent">
+            Stage {session.stage} Complete
+          </p>
+
+          <h2 className="mt-4 font-display text-5xl font-black uppercase tracking-wide">
+            Stage Clear!
+          </h2>
+
+          <p className="mt-4 text-muted-foreground">
+            You answered 8 questions correctly.
+          </p>
+
+          <div className="mt-6 rounded-2xl bg-muted/60 p-4">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
+              Next Stage
+            </p>
+            <p className="mt-2 font-display text-2xl font-bold uppercase">
+              Stage {session.stage + 1} · {nextDifficulty}
+            </p>
+          </div>
+
+          <p className="mt-6 text-xs uppercase tracking-widest text-muted-foreground">
+            Get ready for the next challenge…
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <SuccessOverlay
+      player={undefined}
+      action="Push!"
+      explanation={last.explanation}
+    />
+  )
+}
   const pending: PlayerId[] = session.acknowledged[1] ? [] : [1]
   return (
     <>

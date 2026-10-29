@@ -19,6 +19,7 @@ import type {
 } from '@/lib/game/challenges'
 import type { Difficulty, ControlInput, GameInput, MicrogameProps, PlayerId, RoundResult } from '@/lib/game/types'
 import { ControllerGlyph } from '../controller-glyph'
+import { playGameSound } from '@/lib/game/sounds'
 
 const CHOICE_INPUTS = ['cross', 'circle', 'square', 'triangle'] as const
 const CHOICE_COLORS = ['var(--ps-cross)', 'var(--ps-circle)', 'var(--ps-square)', 'var(--ps-triangle)']
@@ -52,6 +53,7 @@ export function QuickChoiceMicrogame({ definition, mode, active, player, onResol
   const choose = (index: number, answeringPlayer: PlayerId) => {
     if (!active || pickedBy[answeringPlayer] !== undefined) return
     setPickedBy((prev) => ({ ...prev, [answeringPlayer]: index }))
+    playGameSound('select', 0.55)
     const correct = index === payload.correctIndex
     onResolve({
       outcome: correct ? 'success' : 'failure',
@@ -1346,6 +1348,7 @@ function useLearningChoice<T extends { options: string[]; correctIndex: number; 
   const choose = (index: number, answeringPlayer: PlayerId = player ?? 1) => {
     if (!active || selected !== null) return
     setSelected(index)
+    playGameSound('select', 0.55)
     const correct = index === payload.correctIndex
     onResolve({ outcome: correct ? 'success' : 'failure', player: answeringPlayer, explanation: payload.explanation, correctAnswer: payload.options[payload.correctIndex] })
   }

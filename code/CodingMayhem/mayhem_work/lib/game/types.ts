@@ -2,6 +2,10 @@ export type GameMode = 'solo' | 'versus'
 
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'extreme'
 
+
+export type CodingLanguage = 'python' | 'java'
+
+
 export type PlayerId = 1 | 2
 
 /**
@@ -97,7 +101,6 @@ export interface SessionState {
   matchStartedAt: number | null
   mode: GameMode
   difficulty: Difficulty
-  language: CodingLanguage
   round: number
   phase: SessionPhase
   microgame: MicrogameDefinition
@@ -106,6 +109,11 @@ export interface SessionState {
   roundsPlayed: number
   streak: number
   bestStreak: number
+  
+  /** Solo Virtual stage progression */
+  stage: number
+  stageProgress: number
+  health: number
   /** Solo: 0 (caught) → 100 (safe). Versus: -100 (P1 side) → 100 (P2 side). */
   robot: number
   /** Versus */
@@ -124,13 +132,15 @@ export interface SessionState {
   } | null
   /** Which players have acknowledged the latest round result. Tracked per player. */
   acknowledged: Partial<Record<PlayerId, boolean>>
-    winner: PlayerId | null
-    /** Versus: winner detected by physical robot collision, pending confirmation. */
-    pendingRobotWinner: PlayerId | null
-    isOver: boolean
-    history: string[]
+  winner: PlayerId | null
+  pendingRobotWinner: PlayerId | null
+  isOver: boolean
+  history: string[]
+
 
   robotMode: RobotMode
+  language: CodingLanguage
+  
 }
 
 export type Screen =
@@ -148,8 +158,6 @@ export type Overlay = 'pause' | 'help' | 'quit' | 'restart' | 'settings' | null
 
 
 export type RobotMode = 'physical' | 'virtual'
-
-export type CodingLanguage = 'python' | 'java'
 
 export interface GameState {
   screen: Screen

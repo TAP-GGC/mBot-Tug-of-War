@@ -1,8 +1,12 @@
 'use client'
 
-import type { CSSProperties } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 import { RULES } from '@/lib/game/config'
 import { usePausableTimer } from '@/lib/game/use-pausable-timer'
+import { playGameSound } from '@/lib/game/sounds'
+
+  
+
 
 const STEPS = ['3', '2', '1', 'GO!'] as const
 const COLORS = ['var(--primary)', 'var(--secondary)', 'var(--accent)', 'var(--success)']
@@ -13,7 +17,15 @@ export function Countdown({ paused, onComplete }: { paused: boolean; onComplete:
   const index = Math.min(STEPS.length - 1, Math.floor((total - remaining) / RULES.countdownStepMs))
   const label = STEPS[index]
   const color = COLORS[index]
+  useEffect(() => {
+  if (index === STEPS.length - 1) {
+    playGameSound('go', 0.9)
+  } else {
+    playGameSound('tick', 0.65)
+  }
+}, [index])
 
+  
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-live="assertive">
       <div
