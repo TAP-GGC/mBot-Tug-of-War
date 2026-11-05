@@ -168,6 +168,9 @@ export function BugHuntMicrogame({ definition, mode, active, player, onResolve }
           <p className="font-display text-xs uppercase tracking-[0.2em] text-danger">Threat detected</p>
           <h3 className="font-display mt-1 text-3xl uppercase">{bugs.length > 1 ? 'Find every broken line' : 'Which line is broken?'}</h3>
           {bugs.length > 1 && <p className="mt-1 text-sm text-muted-foreground">Bugs found: {found.length}/{bugs.length}</p>}
+          {/* Easing hint (easy/medium only): nudges toward the bug category without
+              giving away the line number. */}
+          {payload.hint && <p className="mt-1 text-sm text-muted-foreground">💡 {payload.hint}</p>}
         </div>
         <div className="rounded-xl bg-danger/10 px-4 py-2 font-mono text-sm text-danger">SELECT → MARK</div>
       </div>
@@ -272,7 +275,15 @@ function moveBuildCursor(
     }
   }
 
-  return currentIndex
+  /*
+   * No unused block along this direction. On a 2-column grid, left/right
+   * never change row, so a fully placed row (or an odd-count grid's single
+   * odd cell) can exhaust the hop budget while landing on used or
+   * out-of-range cells. Instead of parking the cursor on a placed block —
+   * where ✕ becomes a silent no-op and the input appears frozen — jump to
+   * the nearest unused block after the cursor (wrap-around).
+   */
+  return nextUnusedBuildBlock(currentIndex, used, length)
 }
 
 
@@ -393,7 +404,18 @@ const resolvedRef = useRef<Record<BuildPlayer, boolean>>({
 
     const sequence = sequencesRef.current[p]
 
-    if (sequence.includes(index)) return
+    if (sequence.includes(index)) {
+      /*
+       * Clicking a placed block removes it only if it was the most recent
+       * placement: later blocks were built on top of it, so pulling a
+       * middle block would silently shift everything after it.
+       */
+      if (sequence[sequence.length - 1] === index) {
+        undoLast(p)
+      }
+
+      return
+    }
     if (sequence.length >= payload.correctOrder.length) return
 
     const next = [...sequence, index]
@@ -472,6 +494,29 @@ const resolvedRef = useRef<Record<BuildPlayer, boolean>>({
   })
 }, isSolo ? 1600 : 900)}
 
+  const undoLast = (p: BuildPlayer) => {
+    if (!active || finished[p] || executingPlayer !== null) return
+
+    const sequence = sequencesRef.current[p]
+
+    if (sequence.length === 0) return
+
+    const removed = sequence[sequence.length - 1]!
+    const next = sequence.slice(0, -1)
+
+    sequencesRef.current = { ...sequencesRef.current, [p]: next }
+    setSequences((prev) => ({
+      ...prev,
+      [p]: next,
+    }))
+
+    // Park the cursor on the freed block so ◯ → ✕ re-placement is immediate.
+    setSelectedBlocks((prev) => ({
+      ...prev,
+      [p]: removed,
+    }))
+  }
+
   useGameInput(
     (event) => {
   if (!active || executingPlayer !== null) return
@@ -517,6 +562,11 @@ const resolvedRef = useRef<Record<BuildPlayer, boolean>>({
           selectedBlocks[p],
           p
         )
+      }
+
+      // ◯ (PlayStation) / B (Xbox): remove the last placed block.
+      if (event.input === 'circle') {
+        undoLast(p)
       }
     },
     active
@@ -642,6 +692,7 @@ const resolvedRef = useRef<Record<BuildPlayer, boolean>>({
         ) : (
           <p className="text-center text-xs text-muted-foreground">
             Select the code blocks in the order they should execute.
+            {' '}◯ removes the last placed line.
           </p>
         )}
 
@@ -731,12 +782,49 @@ const resolvedRef = useRef<Record<BuildPlayer, boolean>>({
 
 
 
+/*
+ * Bubble Blitz board slots.
+ *
+ * The payload can ship 4 (easy), 8 (medium), 12 (hard), or 16 (extreme)
+ * bubbles, but the original component only had four position slots and four
+ * controller-navigation coordinates — bubbles beyond the fourth rendered with
+ * undefined positioning and piled up invisibly in one spot.
+ *
+ * The first four slots are byte-identical to the original easy layout, so easy
+ * rounds look exactly like they did before. Higher counts map onto further
+ * slots; (x, y) double as the controller navigation anchors.
+ */
+const BUBBLE_SLOTS: Array<{ className: string; x: number; y: number }> = [
+  { className: 'left-[8%] top-[22%]', x: 8, y: 22 },
+  { className: 'left-[55%] top-[12%]', x: 55, y: 12 },
+  { className: 'left-[24%] top-[62%]', x: 24, y: 62 },
+  { className: 'right-[8%] top-[54%]', x: 84, y: 54 },
+  // Medium (8)
+  { className: 'left-[38%] top-[30%]', x: 38, y: 30 },
+  { className: 'left-[64%] top-[40%]', x: 64, y: 40 },
+  { className: 'left-[10%] top-[78%]', x: 10, y: 78 },
+  { className: 'left-[50%] top-[72%]', x: 50, y: 72 },
+  // Hard (12)
+  { className: 'left-[26%] top-[16%]', x: 26, y: 16 },
+  { className: 'left-[78%] top-[16%]', x: 78, y: 16 },
+  { className: 'left-[44%] top-[56%]', x: 44, y: 56 },
+  { className: 'left-[68%] top-[70%]', x: 68, y: 70 },
+  // Extreme (16)
+  { className: 'left-[6%] top-[48%]', x: 6, y: 48 },
+  { className: 'left-[84%] top-[82%]', x: 84, y: 82 },
+  { className: 'left-[30%] top-[44%]', x: 30, y: 44 },
+  { className: 'left-[56%] top-[26%]', x: 56, y: 26 },
+]
+
 export function BubbleBlitzMicrogame({
   definition,
+  mode,
   active,
   player,
   onResolve,
 }: MicrogameProps<BubblePayload>) {
+
+  const isVersus = mode === 'versus'
 
   const [controllerActive, setControllerActive] = useState(false)
 
@@ -820,16 +908,9 @@ useEffect(() => {
       if (eliminated[playerId]) return
 
       const currentIndex = Math.max(0, aim[playerId])
-      const currentPosition = positions[currentIndex]
-
-      const coordinates = [
-        { x: 8, y: 22 },
-        { x: 55, y: 12 },
-        { x: 24, y: 62 },
-        { x: 84, y: 54 },
-      ]
-
-      const current = coordinates[currentIndex] ?? { x: 8, y: 22 }
+      // Navigation anchors come from the same slot table that positions the
+      // bubbles, so the cursor can reach every bubble the round ships.
+      const current = BUBBLE_SLOTS[Math.min(currentIndex, BUBBLE_SLOTS.length - 1)]!
 
       if (
         event.input === 'left' ||
@@ -841,7 +922,7 @@ useEffect(() => {
         let bestIndex = currentIndex
         let bestDistance = Infinity
 
-        coordinates.forEach((point, index) => {
+        BUBBLE_SLOTS.forEach((point, index) => {
           if (index === currentIndex || popped.includes(index)) return
 
           const dx = point.x - current.x
@@ -889,15 +970,17 @@ useEffect(() => {
   )
 
 
-  const positions = useMemo(
-    () => [
-      'left-[8%] top-[22%]',
-      'left-[55%] top-[12%]',
-      'left-[24%] top-[62%]',
-      'right-[8%] top-[54%]',
-    ],
-    [],
-  )
+  /*
+   * Bubble sizes scale with the round's bubble count so a fuller board stays
+   * legible without overlap (easy keeps the largest size-32 look, matching
+   * the classic four-bubble feel, just a touch bigger).
+   */
+  const bubbleSizeClass =
+    payload.bubbles.length <= 4
+      ? 'size-32 text-2xl'
+      : payload.bubbles.length <= 8
+        ? 'size-24 text-lg'
+        : 'size-20 text-sm'
 
   return (
     <div className="relative flex min-h-0 flex-1 overflow-hidden p-8">
@@ -923,10 +1006,23 @@ useEffect(() => {
         if (isPopped) return null
 
         const p1Aim =
-          controllerActive && player !== 2 && aim[1] === i && !eliminated[1]
+          controllerActive &&
+          (!isVersus || player !== 2) &&
+          aim[1] === i &&
+          !eliminated[1]
 
+        /*
+         * The P2 ring/badge is versus-only. In solo the renderer runs without
+         * a player prop (player === undefined), which used to satisfy
+         * `player !== 1` and drew aim[2]'s ring + "P2" badge on the board
+         * even though no second player exists.
+         */
         const p2Aim =
-          controllerActive && player !== 1 && aim[2] === i && !eliminated[2]
+          isVersus &&
+          controllerActive &&
+          player !== 1 &&
+          aim[2] === i &&
+          !eliminated[2]
 
         return (
           <button
@@ -935,8 +1031,9 @@ useEffect(() => {
             disabled={!active || (eliminated[1] && eliminated[2])}
             onClick={() => pop(i, player ?? 1)}
             className={cn(
-              'absolute flex size-28 items-center justify-center rounded-full border-4 font-display text-xl transition-all duration-200 hover:scale-110',
-              positions[i],
+              'absolute flex items-center justify-center rounded-full border-4 font-display transition-all duration-200 hover:scale-110',
+              bubbleSizeClass,
+              BUBBLE_SLOTS[Math.min(i, BUBBLE_SLOTS.length - 1)]!.className,
               (p1Aim || p2Aim) &&
                 'scale-110 ring-4 ring-accent ring-offset-4 ring-offset-transparent',
               'animate-float bg-primary/15 text-foreground backdrop-blur-sm',

@@ -42,6 +42,10 @@ function ActiveScreen() {
       return <GameSession />
     case 'gameover':
       return <GameOverScreen />
+    default:
+      // Unknown screen (e.g. the removed 'dev' screen): fall back to the menu
+      // so the shell can never render a blank page.
+      return <MainMenu />
   }
 }
 

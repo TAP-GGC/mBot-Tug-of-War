@@ -72,6 +72,31 @@ The project now has a broader mix of mechanics rather than relying mostly on but
 
 These mechanics can generate many more than 40 individual challenge instances because their data can be randomized.
 
+## Solo stage ladder + Bubble Blitz visibility fix
+
+- Solo Virtual stage progression now climbs from the session's actual starting difficulty instead of assuming stage 1 is always easy. Starting at medium (or hard) finally advances to hard (or extreme) on stage clear, and the HUD stage number now matches the chosen difficulty (a medium start is stage 2).
+- Fixed Bubble Blitz rounds with more than four bubbles (medium = 8, hard = 12, extreme = 16): bubbles beyond the fourth had no board position and stacked invisibly in one spot, hiding answers from the player. The board now has 16 position slots (the easy layout is unchanged) and controller navigation can reach every bubble. Bubbles were also enlarged for readability — easier to see and pick at every difficulty.
+
+## Bug Hunt fix + digestibility pass
+
+- Fixed a broken medium-difficulty Bug Hunt payload system-wide: nine of the eighteen medium questions pointed the bug at a line that does not exist (e.g. reporting "the 7th line is broken" for a six-line program), making the round impossible to win. Every question now points at a real line, cross-checked against each explanation.
+- Removed blank spacer rows from Bug Hunt question code, so no blank, selectable line appears in the program list.
+- Easy and medium Bug Hunt rounds now show a friendly category hint ("Check what the return line hands back", "One line forgets to close a parenthesis", etc.) above the code. Hints never reveal line numbers. Hard and Extreme difficulty are unchanged.
+
+## Bubble Blitz solo fix
+
+- Bubble Blitz no longer shows a Player 2 aim ring (with the "P2" badge) around a bubble in solo mode. The P2 aim visuals are now versus-only; solo keeps the single P1 aiming ring.
+
+## Code Order controller/undo pass
+
+- Code Order controller navigation no longer stalls on already-placed blocks. When a direction (e.g. left/right on the cursor's fully placed row) has no unused block ahead, the highlight jumps to the nearest unused block with wrap-around instead of parking on a placed line where ✕ did nothing.
+- ◯ (PlayStation) / B (Xbox) now removes the most recently placed block in Code Order, and clicking a placed block with the mouse also removes it if it was the last placement. The cursor lands on the freed block so it can be re-placed immediately.
+
+## Match Attack variety pass
+
+- Match Attack (easy difficulty) no longer repeats the same three items every round. Each difficulty level now has a pool of content variants and the game randomly rotates between them.
+- Easy pool now covers more data types: float and list (Python); double, float, long, and char (Java). Match Attack still shows exactly three pairs on easy, but which types appear rotates between rounds.
+
 ## Difficulty scaling + UX pass
 - Bubble Blitz now scales its target count: Easy 4, Medium 8, Hard 16, Extreme 16 with substantially harder code and more meaningful distractors.
 - Match Attack scales its pair count: Easy 3, Medium 5, Hard 7, Extreme 8.

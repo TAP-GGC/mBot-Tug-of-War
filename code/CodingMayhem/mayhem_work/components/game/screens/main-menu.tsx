@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { FlaskConical, GraduationCap, Play, Settings } from 'lucide-react'
+import { GraduationCap, Play, Settings } from 'lucide-react'
 import { useGame } from '@/lib/game/game-context'
 import { useGameInput } from '@/lib/game/input'
 import { ArcadeButton } from '../arcade-button'
@@ -43,15 +43,6 @@ export function MainMenu() {
       label: 'Tutorial',
       action: () => dispatch({ type: 'GO_TO', screen: 'tutorial' }),
     },
-
-    ...(process.env.NODE_ENV === 'development'
-      ? [
-          {
-            label: 'Dev Lab',
-            action: () => dispatch({ type: 'GO_TO', screen: 'dev' }),
-          },
-        ]
-      : []),
   ]
 
   useEffect(() => {
@@ -88,8 +79,10 @@ export function MainMenu() {
     }
   })
 
-  const highlight = () =>
-  'ring-0 ring-transparent transition-all duration-200 ease-out hover:scale-[1.03] hover:-translate-y-1 hover:ring-2 hover:ring-primary hover:ring-offset-2 hover:ring-offset-background'
+  const highlight = (index: number) =>
+    selected === index
+      ? 'scale-[1.03] -translate-y-1 ring-4 ring-primary ring-offset-4 ring-offset-background transition-all duration-200 ease-out'
+      : 'ring-0 ring-transparent transition-all duration-200 ease-out hover:scale-[1.03] hover:-translate-y-1 hover:ring-2 hover:ring-primary hover:ring-offset-2 hover:ring-offset-background'
 
   return (
     <div className="relative flex min-h-screen flex-col px-10 py-8">
@@ -170,7 +163,7 @@ export function MainMenu() {
             size="xl"
             tone="accent"
             onClick={menuItems[0].action}
-            className={highlight()}
+            className={highlight(0)}
           >
             <Play className="size-6 fill-current" aria-hidden="true" />
             Play
@@ -180,7 +173,7 @@ export function MainMenu() {
             size="lg"
             tone={tutorialDone === false ? 'accent' : 'neutral'}
             onClick={menuItems[1].action}
-            className={highlight()}
+            className={highlight(1)}
           >
             <GraduationCap className="size-5" aria-hidden="true" />
             {tutorialDone === false ? 'Start Here · Tutorial' : 'Tutorial'}

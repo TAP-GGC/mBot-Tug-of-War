@@ -20,6 +20,8 @@ export interface BugHuntPayload {
   code: string[]
   bugIndex: number
   bugIndices?: number[]
+  /** Optional difficulty-easing hint shown before the round starts (easy/medium only). */
+  hint?: string
   explanation: string
 }
 
@@ -995,70 +997,155 @@ function makeMatchPayload(
     string,
   ]
 
-  const pythonSets: MatchSet[] = [
-    // EASY: Recognize basic values and data types.
-    [
-      ['x = 7', 'name = "Ada"', 'ready = True'],
-      ['text (str)', 'whole number (int)', 'true/false value (bool)'],
-      [1, 0, 2],
-      'A number like 7 is an integer, text in quotes is a string, and True represents a true/false value.',
-    ],
+  // Each set is tagged with its difficulty level (1 easy – 4 extreme) so each
+  // level can hold a pool of variants; the game randomly rotates between them.
+  const pythonSets: Array<{ level: number; set: MatchSet }> = [
+    // EASY pools: recognize basic values and data types.
+    {
+      level: 1,
+      set: [
+        ['x = 7', 'name = "Ada"', 'ready = True'],
+        ['text (str)', 'whole number (int)', 'true/false value (bool)'],
+        [1, 0, 2],
+        'A number like 7 is an integer, text in quotes is a string, and True represents a true/false value.',
+      ],
+    },
+    {
+      level: 1,
+      set: [
+        ['x = 3.5', 'nums = [1, 2, 3]', 'flag = False'],
+        ['decimal number (float)', 'list of values', 'true/false value (bool)'],
+        [0, 1, 2],
+        'A number with a decimal point like 3.5 is a float, [1, 2, 3] is a list holding several values, and False is a true/false value.',
+      ],
+    },
+    {
+      level: 1,
+      set: [
+        ['x = 8', 'word = "8"', 'time = 8.5'],
+        ['decimal number (float)', 'text (str), not a math value', 'whole number (int)'],
+        [2, 1, 0],
+        'x = 8 is a whole number (int), "8" in quotes is just text (str), and 8.5 with a decimal point is a float.',
+      ],
+    },
+    {
+      level: 1,
+      set: [
+        ['x = 8.0', 'y = 8', 'z = "8"'],
+        ['decimal number (float), even if whole', 'whole number (int)', 'text (str), not a number'],
+        [0, 1, 2],
+        'The decimal point makes 8.0 a float even though it looks whole, 8 with no decimal point is an int, and "8" in quotes is text.',
+      ],
+    },
     // MEDIUM: Recognize common built-ins and data types.
-    [
-      ['len([2, 4, 6])', '"7"', '3.14', 'False', 'range(4)'],
-      ['range of numbers', 'text (str)', 'decimal number (float)', 'true/false value (bool)', 'number of items (int)'],
-      [4, 1, 2, 3, 0],
-      'len([2, 4, 6]) counts 3 items. "7" is text, 3.14 is a float, False is a Boolean, and range(4) represents numbers from 0 to 3.',
-    ],
+    {
+      level: 2,
+      set: [
+        ['len([2, 4, 6])', '"7"', '3.14', 'False', 'range(4)'],
+        ['range of numbers', 'text (str)', 'decimal number (float)', 'true/false value (bool)', 'number of items (int)'],
+        [4, 1, 2, 3, 0],
+        'len([2, 4, 6]) counts 3 items. "7" is text, 3.14 is a float, False is a Boolean, and range(4) represents numbers from 0 to 3.',
+      ],
+    },
     // HARD: Connect code structures to their purpose.
-    [
-      ['for', 'def', 'return', '==', '[]', 'if', 'len()'],
-      ['repeat with a loop', 'define a function', 'send a result back', 'compare two values', 'create a list', 'check a condition', 'find the number of items'],
-      [0, 1, 2, 3, 4, 5, 6],
-      'A for loop repeats instructions, def defines a function, return sends back a result, == compares values, [] creates a list, if checks a condition, and len() counts items.',
-    ],
+    {
+      level: 3,
+      set: [
+        ['for', 'def', 'return', '==', '[]', 'if', 'len()'],
+        ['repeat with a loop', 'define a function', 'send a result back', 'compare two values', 'create a list', 'check a condition', 'find the number of items'],
+        [0, 1, 2, 3, 4, 5, 6],
+        'A for loop repeats instructions, def defines a function, return sends back a result, == compares values, [] creates a list, if checks a condition, and len() counts items.',
+      ],
+    },
     // EXTREME: Connect related tools, operators, and control flow.
-    [
-      ['append()', 'len()', 'range()', '==', 'and', 'def', 'return', 'if'],
-      ['add an item to a list', 'count items or characters', 'produce a range of numbers', 'check whether values are equal', 'require both conditions to be true', 'define a function', 'send a result back', 'run code when a condition is true'],
-      [0, 1, 2, 3, 4, 5, 6, 7],
-      'These tools and keywords serve different jobs: append adds to a list, len counts items or characters, range produces a number sequence, and the remaining terms help compare values, combine conditions, define functions, return results, or make decisions.',
-    ],
+    {
+      level: 4,
+      set: [
+        ['append()', 'len()', 'range()', '==', 'and', 'def', 'return', 'if'],
+        ['add an item to a list', 'count items or characters', 'produce a range of numbers', 'check whether values are equal', 'require both conditions to be true', 'define a function', 'send a result back', 'run code when a condition is true'],
+        [0, 1, 2, 3, 4, 5, 6, 7],
+        'These tools and keywords serve different jobs: append adds to a list, len counts items or characters, range produces a number sequence, and the remaining terms help compare values, combine conditions, define functions, return results, or make decisions.',
+      ],
+    },
   ]
 
-  const javaSets: MatchSet[] = [
-    // EASY: Recognize basic values and data types.
-    [
-      ['int age = 7;', 'String name = "Ada";', 'boolean ready = true;'],
-      ['true/false value (boolean)', 'whole number (int)', 'text (String)'],
-      [1, 2, 0],
-      'int stores whole numbers, String stores text, and boolean stores either true or false.',
-    ],
+  const javaSets: Array<{ level: number; set: MatchSet }> = [
+    // EASY pools: recognize basic values and data types.
+    {
+      level: 1,
+      set: [
+        ['int age = 7;', 'String name = "Ada";', 'boolean ready = true;'],
+        ['true/false value (boolean)', 'whole number (int)', 'text (String)'],
+        [1, 2, 0],
+        'int stores whole numbers, String stores text, and boolean stores either true or false.',
+      ],
+    },
+    {
+      level: 1,
+      set: [
+        ['double price = 3.99;', 'int count = 4;', 'boolean on = true;'],
+        ['decimal number (double)', 'whole number (int)', 'true/false value (boolean)'],
+        [0, 1, 2],
+        'double stores decimal numbers like 3.99, int stores whole numbers, and boolean stores either true or false.',
+      ],
+    },
+    {
+      level: 1,
+      set: [
+        ['float rate = 2.5f;', 'long big = 90000000000L;', 'String word = "hi";'],
+        ['text (String)', 'decimal number (float)', 'very large whole number (long)'],
+        [1, 2, 0],
+        'The f suffix makes 2.5 a float, the L suffix marks a very large long, and "hi" in quotes is a String.',
+      ],
+    },
+    {
+      level: 1,
+      set: [
+        ["char letter = 'A';", 'double size = 1.5;', 'int level = 3;'],
+        ['single character (char)', 'decimal number (double)', 'whole number (int)'],
+        [0, 1, 2],
+        "char holds a single character in single quotes, double holds decimal numbers, and int holds whole numbers.",
+      ],
+    },
     // MEDIUM: Recognize common types and array properties.
-    [
-      ['int score = 7;', 'String word = "hi";', '3.14', 'false', 'new int[4]'],
-      ['creates an array of 4 integers', 'text (String)', 'decimal number (double)', 'true/false value (boolean)', 'whole number (int)'],
-      [4, 1, 2, 3, 0],
-      'An int stores a whole number, String stores text, a decimal such as 3.14 is a double by default, boolean stores true or false, and new int[4] creates an integer array with four spaces.',
-    ],
+    {
+      level: 2,
+      set: [
+        ['int score = 7;', 'String word = "hi";', '3.14', 'false', 'new int[4]'],
+        ['creates an array of 4 integers', 'text (String)', 'decimal number (double)', 'true/false value (boolean)', 'whole number (int)'],
+        [4, 1, 2, 3, 0],
+        'An int stores a whole number, String stores text, a decimal such as 3.14 is a double by default, boolean stores true or false, and new int[4] creates an integer array with four spaces.',
+      ],
+    },
     // HARD: Connect code structures to their purpose.
-    [
-      ['for', 'static int add(int a, int b)', 'return', '==', 'int[] values', 'if', 'values.length'],
-      ['repeat with a loop', 'declare an integer array', 'send a result back', 'compare two values', 'define a method that returns an int', 'check a condition', 'find the array size'],
-      [0, 4, 2, 3, 1, 5, 6],
-      'A for loop repeats instructions. A method declaration defines reusable code, return sends back a result, == compares values, int[] declares an integer array, if checks a condition, and values.length gives the array size.',
-    ],
+    {
+      level: 3,
+      set: [
+        ['for', 'static int add(int a, int b)', 'return', '==', 'int[] values', 'if', 'values.length'],
+        ['repeat with a loop', 'declare an integer array', 'send a result back', 'compare two values', 'define a method that returns an int', 'check a condition', 'find the array size'],
+        [0, 4, 2, 3, 1, 5, 6],
+        'A for loop repeats instructions. A method declaration defines reusable code, return sends back a result, == compares values, int[] declares an integer array, if checks a condition, and values.length gives the array size.',
+      ],
+    },
     // EXTREME: Connect methods, arrays, operators, and control flow.
-    [
-      ['add(a, b)', 'values.length', 'new int[3]', '"cat".equals(word)', '&&', '||', 'return', 'if'],
-      ['call the add method with two arguments', 'get the number of array elements', 'create an array with 3 integer slots', 'check whether the text matches "cat"', 'require both conditions to be true', 'allow either condition to be true', 'send a result back', 'run code when a condition is true'],
-      [0, 1, 2, 3, 4, 5, 6, 7],
-      'Method calls use parentheses, array length reports how many elements an array has, new int[3] creates three integer slots, equals compares strings by content, && requires both conditions, || allows either condition, return sends back a result, and if checks a condition.',
-    ],
+    {
+      level: 4,
+      set: [
+        ['add(a, b)', 'values.length', 'new int[3]', '"cat".equals(word)', '&&', '||', 'return', 'if'],
+        ['call the add method with two arguments', 'get the number of array elements', 'create an array with 3 integer slots', 'check whether the text matches "cat"', 'require both conditions to be true', 'allow either condition to be true', 'send a result back', 'run code when a condition is true'],
+        [0, 1, 2, 3, 4, 5, 6, 7],
+        'Method calls use parentheses, array length reports how many elements an array has, new int[3] creates three integer slots, equals compares strings by content, && requires both conditions, || allows either condition, return sends back a result, and if checks a condition.',
+      ],
+    },
   ]
 
   const sets = language === 'java' ? javaSets : pythonSets
-  const chosen = sets[Math.min(level - 1, sets.length - 1)]!
+  // Every variant tagged at this level participates; one is picked at random
+  // so the same mini game shows different content between rounds.
+  const pool = sets.filter((entry) => entry.level === level)
+  const chosen = (
+    pool.length ? pick(pool) : sets[Math.min(level - 1, sets.length - 1)]!
+  ).set
 
   // Keep the board readable and preserve each original left-to-right match.
   const MAX_PAIRS = 8
@@ -1426,6 +1513,8 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
   type BugQuestion = {
     code: string[]
     bugs: number[]
+    /** Category hint shown to players on easy/medium. Never includes line numbers. */
+    hint?: string
     explanation: string
   }
 
@@ -1434,120 +1523,140 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
     {
       code: ['name = "Ada"', 'print(name)', 'print(nam)'],
       bugs: [2],
+      hint: 'One line spells a variable name differently from where it was created.',
       explanation:
         'The third line uses nam, but the variable was created as name. Python treats these as different names, so print(nam) raises a NameError. Change the line to print(name).',
     },
     {
       code: ['x = 5', 'y = 3', 'print(x + y)', 'print(x - )'],
       bugs: [3],
+      hint: 'One line has an incomplete expression — something is missing after the minus sign.',
       explanation:
         'The fourth line has a minus sign without a value after it. Python cannot parse this incomplete subtraction expression, so the program fails with a SyntaxError. Add the missing value or remove the unfinished statement.',
     },
     {
       code: ['score = 10', 'score = score + 5', 'print(score)', 'print(scor)'],
       bugs: [3],
+      hint: 'One line spells a variable name differently from where it was created.',
       explanation:
         'The fourth line uses scor, but the variable is named score. Since scor was never defined, Python raises a NameError. Change print(scor) to print(score).',
     },
     {
       code: ['age = 10', 'if age > 5:', '    print("old")', 'if age <'],
       bugs: [3],
+      hint: 'One line has an unfinished comparison — the value to compare against is missing.',
       explanation:
         'The fourth line starts a comparison but never provides the value to compare age against. The incomplete condition causes a SyntaxError before the program can run. Finish the condition, for example, if age < 18:.',
     },
     {
       code: ['x = 4', 'y = 2', 'result = x * y', 'print(result'],
       bugs: [3],
+      hint: 'One line opens a parenthesis but never closes it.',
       explanation:
         'The fourth line opens print( but never closes the parenthesis. Python cannot parse the statement, so it raises a SyntaxError. Write print(result).',
     },
     {
       code: ['name = "Sam"', 'message = "Hello"', 'print(name)', 'print(message'],
       bugs: [3],
+      hint: 'One line opens a parenthesis but never closes it.',
       explanation:
         'The fourth line opens a print call without closing its parenthesis. This incomplete statement causes a SyntaxError. Add the closing parenthesis: print(message).',
     },
     {
       code: ['x = 7', 'x = x + 1', 'print(x)', 'print(y)'],
       bugs: [3],
+      hint: 'One line uses a variable that was never created.',
       explanation:
         'The fourth line tries to print y, but the program only defines x. Python raises a NameError because y does not exist. If you want to print the updated number, use print(x).',
     },
     {
       code: ['ready = True', 'if ready:', '    print("Go")', 'else'],
       bugs: [3],
+      hint: 'One line is missing the colon that finishes its statement.',
       explanation:
         'The fourth line begins an else branch but omits the required colon. Python expects else: followed by an indented body. Add the colon and provide the body on the next line.',
     },
     {
       code: ['x = 3', 'if x > 2:', 'print("yes")', 'print("done")'],
       bugs: [2],
+      hint: 'Watch how the lines inside the if are indented.',
       explanation:
         'The third line should be indented because it is the body of if x > 2:. Without indentation, Python raises an IndentationError. Indent the print statement so it belongs to the if block.',
     },
     {
       code: ['items = [1, 2, 3]', 'print(items[0])', 'print(items[1])', 'print(items[3])'],
       bugs: [3],
+      hint: 'One line asks for a list position that does not exist.',
       explanation:
         'The fourth line accesses index 3, but a three-item list has indexes 0, 1, and 2. Python raises an IndexError because that position does not exist. Use a valid index, such as items[2], to access the last item.',
     },
     {
       code: ['x = 5', 'if x == 5:', '    print("yes")', 'if x = 5:'],
       bugs: [3],
+      hint: 'One line assigns inside a comparison where == belongs.',
       explanation:
         'The fourth line uses a single equals sign inside an if condition. In Python, = assigns a value, while == compares two values. The single equals sign here causes a SyntaxError. Use if x == 5:.',
     },
     {
       code: ['numbers = [1, 2, 3]', 'print(numbers)', 'print(numbers[1])', 'print(numbers[4])'],
       bugs: [3],
+      hint: 'One line asks for a list position that does not exist.',
       explanation:
         'The fourth line tries to access index 4, but this list only has indexes 0 through 2. The access raises an IndexError. Choose an index within the list, such as numbers[2].',
     },
     {
       code: ['x = 8', 'if x > 4:', '    x = x - 2', 'print(x'],
       bugs: [3],
+      hint: 'One line opens a parenthesis but never closes it.',
       explanation:
         'The fourth line opens print( without closing the parenthesis. Python cannot parse the statement and raises a SyntaxError. Correct it to print(x).',
     },
     {
       code: ['first = 2', 'second = 3', 'total = first + second', 'print(totl)'],
       bugs: [3],
+      hint: 'One line spells a variable name differently from where it was created.',
       explanation:
         'The fourth line uses totl, but the calculated variable is named total. Python raises a NameError because totl was never defined. Change the statement to print(total).',
     },
     {
       code: ['x = 2', 'if x < 5:', '    x += 1', 'else:'],
       bugs: [3],
+      hint: 'One line has a branch with nothing underneath it.',
       explanation:
         'The fourth line starts an else branch, but no indented statement follows it. Python requires a body after else:. Add the intended fallback statement on the next indented line.',
     },
     {
       code: ['color = "blue"', 'if color == "blue":', '    print("correct")', 'print(colour)'],
       bugs: [3],
+      hint: 'One line spells a variable name differently from where it was created.',
       explanation:
         'The fourth line uses colour, but the variable was defined as color. Python treats those as different names and raises a NameError. Use print(color) to print the defined variable.',
     },
     {
       code: ['x = 10', 'if x > 5', '    print(x)', 'print("done")'],
       bugs: [1],
+      hint: 'One line is missing the colon at the end of its condition.',
       explanation:
         'The second line is missing the colon that ends an if statement. Python raises a SyntaxError before executing the block. Change it to if x > 5:.',
     },
     {
       code: ['x = 4', 'y = 2', 'if x > y:', 'print("x wins")'],
       bugs: [3],
+      hint: 'Watch the indentation of the line that should run inside the if.',
       explanation:
         'The fourth line is intended to run only when x > y is true, but it is not indented under the if statement. Python raises an IndentationError. Indent print("x wins") beneath the condition.',
     },
     {
       code: ['message = "Hello"', 'print(message)', 'message = "Bye"', 'print(mesage)'],
       bugs: [3],
+      hint: 'One line spells a variable name differently from where it was created.',
       explanation:
         'The fourth line spells the variable mesage, missing an s. The actual variable is message, so Python raises a NameError. Correct the statement to print(message).',
     },
     {
       code: ['numbers = [1, 2, 3]', 'print(numbers[0])', 'print(numbers[2])', 'print(numbers[5])'],
       bugs: [3],
+      hint: 'One line asks for a list position that does not exist.',
       explanation:
         'The fourth line accesses index 5, but the list only has indexes 0, 1, and 2. This raises an IndexError. Use a valid index based on the list length.',
     },
@@ -1564,6 +1673,7 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         'print(numbers[i + 1])',
       ],
       bugs: [4],
+      hint: 'Watch how the loop variable is used after the loop has finished.',
       explanation:
         'After the loop finishes, i is the last valid index, 3. Using i + 1 produces index 4, which does not exist.',
     },
@@ -1576,7 +1686,8 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '            count += 1',
         '    return values',
       ],
-      bugs: [6],
+      bugs: [5],
+      hint: 'Check what the return line hands back.',
       explanation:
         'The function calculates the number of even values in count, but returns the original list instead. It should return count.',
     },
@@ -1589,7 +1700,8 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '        result.append(number)',
         'print(numbers)',
       ],
-      bugs: [6],
+      bugs: [5],
+      hint: 'Check what the final print uses.',
       explanation:
         'The function correctly builds result with the even numbers, but prints numbers instead. The intended filtered result is stored in result.',
     },
@@ -1602,7 +1714,8 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '            total += value',
         '        return total',
       ],
-      bugs: [6],
+      bugs: [5],
+      hint: 'Watch the position of the return relative to the loop.',
       explanation:
         'return is inside the loop, so the function stops after checking only the first value. It should return total after the loop finishes.',
     },
@@ -1614,7 +1727,8 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '            return True',
         '    return True',
       ],
-      bugs: [5],
+      bugs: [4],
+      hint: 'Compare the two return statements — what should the final one give back?',
       explanation:
         'The function returns True even when the loop never finds the target. The final return should be False.',
     },
@@ -1630,6 +1744,7 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '    return count',
       ],
       bugs: [6],
+      hint: 'Compare what the if and else branches do.',
       explanation:
         'Both branches increase count, so every value is counted. Only values greater than limit should increase the counter.',
     },
@@ -1642,6 +1757,7 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '    return result',
       ],
       bugs: [3],
+      hint: 'Think about lists shorter than the loop expects.',
       explanation:
         'The function assumes the list always contains at least three elements. A shorter list causes an index error. The loop should be limited by the actual list length.',
     },
@@ -1654,6 +1770,7 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '    return values',
       ],
       bugs: [2],
+      hint: 'The loop both reads and removes from the same list.',
       explanation:
         'Removing items while iterating through the same list can cause elements to be skipped because the remaining elements shift positions.',
     },
@@ -1665,7 +1782,8 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '        total += value',
         '    return total / len(value)',
       ],
-      bugs: [5],
+      bugs: [4],
+      hint: 'Check which variable is inside len().',
       explanation:
         'value is one element from the list, not the list itself. The average should divide by len(values), the number of elements.',
     },
@@ -1675,6 +1793,7 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '    return values[len(values)]',
       ],
       bugs: [1],
+      hint: 'Compare the index against the list length.',
       explanation:
         'List indexes start at 0, so the last element is at len(values) - 1. Index len(values) is one position past the end.',
     },
@@ -1684,10 +1803,10 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '    while x < 10:',
         '        x *= 2',
         '    return x',
-        '',
         'print(double_until_ten(0))',
       ],
-      bugs: [5],
+      bugs: [4],
+      hint: 'Trace the starting value: can the loop ever end?',
       explanation:
         'Starting with 0 causes the loop to run forever because 0 multiplied by 2 is still 0. The loop needs a starting value that can eventually reach 10.',
     },
@@ -1700,7 +1819,8 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '        else:',
         '            return None',
       ],
-      bugs: [6],
+      bugs: [5],
+      hint: 'Watch the position of the return relative to the loop.',
       explanation:
         'The function stops after the first odd value. It should continue checking the remaining values before deciding that no even value exists.',
     },
@@ -1712,7 +1832,8 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '        message += name',
         '    return names',
       ],
-      bugs: [6],
+      bugs: [4],
+      hint: 'Check what the return line hands back.',
       explanation:
         'The function builds the result in message but returns names instead. It should return message.',
     },
@@ -1725,6 +1846,7 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '    return result',
       ],
       bugs: [2],
+      hint: 'Check the starting value the loop builds on.',
       explanation:
         'Multiplication should start at 1. Starting result at 0 makes every multiplication produce 0.',
     },
@@ -1734,7 +1856,8 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '    middle = len(values) // 2',
         '    return values[middle + 1]',
       ],
-      bugs: [3],
+      bugs: [2],
+      hint: 'Compare the final index against the value stored earlier.',
       explanation:
         'The middle index is already stored in middle. Adding 1 moves to the element after the middle and can go outside the list.',
     },
@@ -1745,7 +1868,8 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '        print(n)',
         '        n += 1',
       ],
-      bugs: [4],
+      bugs: [3],
+      hint: 'Watch whether n moves toward or away from the loop ending.',
       explanation:
         'n increases instead of decreasing, so the condition n > 0 never becomes false. The loop should subtract from n.',
     },
@@ -1756,11 +1880,11 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '        if values[i] < 0:',
         '            values[i] = 0',
         '    return values',
-        '',
         'numbers = [-2, 4, -1]',
         'print(values)',
       ],
-      bugs: [7],
+      bugs: [6],
+      hint: 'The last print uses a name — where was it created?',
       explanation:
         'The list is stored in numbers, but the final line tries to print values. values only exists as the function parameter and is not available here.',
     },
@@ -1773,7 +1897,8 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
         '            largest = value',
         '    return values',
       ],
-      bugs: [7],
+      bugs: [5],
+      hint: 'Check what the return line hands back.',
       explanation:
         'The function correctly finds the largest value in largest, but returns the original list instead. It should return largest.',
     },
@@ -2326,6 +2451,15 @@ function makeBugPayload(difficulty: Difficulty): BugHuntPayload {
     code: question.code,
     bugIndex: question.bugs[0]!,
     bugIndices: question.bugs,
+    /*
+     * Hints are a digestibility aid for easy and medium ONLY, by design:
+     * hard and extreme must never show one, even if a hint is ever authored
+     * there by mistake. The gate keeps that promise structural.
+     */
+    hint:
+      difficulty === 'easy' || difficulty === 'medium'
+        ? question.hint
+        : undefined,
     explanation: question.explanation,
   }
 }

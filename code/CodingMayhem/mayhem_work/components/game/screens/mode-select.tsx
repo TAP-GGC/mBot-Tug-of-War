@@ -51,8 +51,8 @@ function ModeCard({
   return (
     <article
   onMouseEnter={() => playGameSound('hover')}
-  className={`arcade-panel group relative flex min-h-[30rem] h-full flex-col overflow-hidden rounded-3xl p-8 transition-all duration-300 ease-out hover:-translate-y-2 hover:scale-[1.02] hover:brightness-110 hover:shadow-xl hover:ring-2 hover:ring-[var(--glow-color)] ${
-    ''
+  className={`arcade-panel group relative flex min-h-[30rem] h-full flex-col overflow-hidden rounded-3xl p-8 transition-all duration-300 ease-out ring-1 ring-[var(--glow-color)] hover:-translate-y-2 hover:scale-[1.02] hover:brightness-110 hover:shadow-xl hover:ring-2 hover:ring-[var(--glow-color)] ${
+    selected ? 'scale-[1.02] -translate-y-1 ring-2 brightness-110 shadow-xl z-10' : ''
   }`}
   style={{ '--glow-color': style.color } as CSSProperties}
 >

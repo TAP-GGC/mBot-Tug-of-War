@@ -1,4 +1,4 @@
-import { RULES } from './config'
+import { RULES, nextDifficultyInLadder, stageForDifficulty } from './config'
 import { getNextMicrogame } from './microgame-source'
 import { generateMicrogame } from './challenges'
 import { setRobotColor } from './robot-connection'
@@ -95,7 +95,9 @@ function freshSession(
     roundsPlayed: 0,
     streak: 0,
     bestStreak: 0,
-    stage: 1,
+    // Solo Virtual stage numbers track the difficulty ladder, so a session
+    // started at medium already plays stage 2.
+    stage: stageForDifficulty(difficulty),
     stageProgress: 0,
     health: 100,
     robot: mode === 'solo' ? RULES.solo.startDistance : 0,
@@ -258,10 +260,15 @@ function advanceToNextRound(session: SessionState): SessionState {
 
   const nextStage = stageComplete ? session.stage + 1 : session.stage
 
+  /*
+   * Climb the ladder from the CURRENT difficulty rather than assuming the
+   * stage index maps to a fixed easy->medium->hard->extreme sequence. The
+   * previous mapping (LADDER[session.stage]) desynced every session that
+   * did not start at easy: a medium start stayed medium after its first
+   * stage clear instead of advancing to hard.
+   */
   const nextDifficulty: Difficulty = stageComplete
-    ? session.stage < 4
-      ? (['easy', 'medium', 'hard', 'extreme'][session.stage] as Difficulty)
-      : 'extreme'
+    ? nextDifficultyInLadder(session.difficulty)
     : session.difficulty
 
   const microgame = getNextMicrogame(

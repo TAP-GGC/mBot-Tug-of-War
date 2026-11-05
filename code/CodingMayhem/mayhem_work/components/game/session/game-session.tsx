@@ -6,7 +6,7 @@ import {
 } from '@/lib/game/robot-control'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { RULES } from '@/lib/game/config'
+import { RULES, nextDifficultyInLadder } from '@/lib/game/config'
 import { generateMicrogame } from '@/lib/game/challenges'
 import { useGame } from '@/lib/game/game-context'
 import { PlayerInputScope, rumbleController, useGameInput } from '@/lib/game/input'
@@ -348,10 +348,9 @@ if (last.outcome === 'success') {
   const stageComplete = isVirtualSolo && session.stageProgress >= 8
 
   if (stageComplete) {
-    const nextDifficulty =
-      session.stage < 4
-        ? (['easy', 'medium', 'hard', 'extreme'][session.stage])
-        : 'extreme'
+    // Mirror the reducer: climb from the CURRENT difficulty so any starting
+    // difficulty advances correctly on stage clear.
+    const nextDifficulty = nextDifficultyInLadder(session.difficulty)
 
     return (
       <div className="pointer-events-auto absolute inset-0 z-50 flex items-center justify-center bg-background/90 p-6 backdrop-blur-sm">

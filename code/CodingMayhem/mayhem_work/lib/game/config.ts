@@ -103,3 +103,24 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyInfo> = {
 }
 
 export const DIFFICULTY_ORDER: Difficulty[] = ['easy', 'medium', 'hard', 'extreme']
+
+/**
+ * Solo Virtual difficulty ladder helpers.
+ *
+ * Stage numbers are 1-based AND derived from the starting difficulty, so a
+ * session that begins at medium starts at stage 2 and climbs to hard next.
+ * The previous code assumed stage 1 was always easy, which reasserted the
+ * easy->medium ladder on top of any other starting difficulty.
+ */
+export const DIFFICULTY_LADDER: Difficulty[] = DIFFICULTY_ORDER
+
+export function stageForDifficulty(difficulty: Difficulty): number {
+  return Math.max(1, DIFFICULTY_LADDER.indexOf(difficulty) + 1)
+}
+
+export function nextDifficultyInLadder(difficulty: Difficulty): Difficulty {
+  const index = DIFFICULTY_LADDER.indexOf(difficulty)
+  return index >= 0 && index < DIFFICULTY_LADDER.length - 1
+    ? DIFFICULTY_LADDER[index + 1]!
+    : 'extreme'
+}
