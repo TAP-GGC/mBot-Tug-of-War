@@ -3,8 +3,8 @@
 <!-- If you used Canva to make your icon and don't want to pay for a background remover, you can use the website https://www.remove.bg/ to do so -->
 <p align="center">
   <img alt="Template Logo" src="media/logos/Mbot.png" width="" height="350" />
-  <h1 align="center">Project Template (Example: A Game that Emphasizes the Importance of Programming Statements)</h1>
-  <p align="center">A project for ... by team ... </p>
+  <h1 align="center">Mbot-Tug-of-War (Coding Mayhem)</h1>
+  <p align="center">A project for tap by Team Afro</p>
 </p>
 <!-- the emojis are not set in stone! If you'd like you can remove them entirely or select your own from https://gist.github.com/rxaviers/7360908 you are welcome to -->
 
@@ -38,7 +38,7 @@ You can select from a range of audiences or a single auidience. Examples:
 * [Technology Ambassador Program](https://tapggc.org/) <b>(TAP)</b> is a project-based class that provides a collaborative environment for students to work with their fellow classmates on a semester-long project using technologies of their choice. TAP strives to increase participation in IT through numerous outreach activities and workshops that are designed to showcase the creative and fun side of technology.
 <!-- Commercial Video stored in the Media folder will be linked here -->
 
-[Commercial Video](mBot-Tug-of-War/media/videos/CodingMayhem_Commercial_Final_with_mBot_Outro.mp4)
+[Commercial Video](media/videos/CodingMayhem_Commercial_Final_with_mBot_Outro.mp4)
 
 
 <!-- videos can also be dragged and dropped into markdown files if you want them embedded -->
