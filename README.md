@@ -7,6 +7,8 @@
 ## About
 The objective of the workshop is to show kids that programming is not a daunting task and that they can do it too.
 
+This project was developed through the Technology Ambassador Program (TAP) as a student-led outreach workshop. It combines a browser-based game, physical robot interaction, and classroom-friendly learning activities so participants can quickly see how code affects the real world.
+
 Participants play **mBot Coding Mayhem**, a fast-paced game made of short Python-themed "microgames." Players use PS4 controllers to answer programming challenges such as tracing a loop, spotting a bug, or ordering lines of code. Every answer physically moves a real mBot robot: in Solo mode a correct answer pushes the robot away, and in Two Player mode players race to pull the robot to their side in a tug of war.
 
 ## :bulb: Project Information
@@ -114,13 +116,13 @@ Press **Options** on a controller, or **Escape**, to pause at any time. Music vo
 * Background music: `suffecient-cyber-spnk-223448.mp3`, included as `public/music/theme.mp3`.
 
 ## :memo: Publications
-_Coming soon._
+This project is part of the TAP student project portfolio and was used as a workshop-ready demonstration of creative technology outreach. Supporting materials, workshop documentation, and presentation assets are stored under [documents](documents) and [media](media), giving future teams a clear record of the project background and classroom usage.
 
 ## :open_hands: Outreach
-_Coming soon._
+mBot Coding Mayhem was designed for hands-on workshop events where students can try a beginner-friendly coding challenge without needing prior experience. The activities are intentionally short, visible, and competitive, making them well suited for classroom demos, open houses, and community outreach events.
 
 ## :mag_right: Similar Projects
-_Coming soon._
+This repository includes both the final interactive game and earlier prototype work in the project folders, showing the progression from concept testing to a complete workshop build. The project also sits alongside supporting materials for tutorials, publications, and event documentation in the broader repository structure.
 
 ## License
 See the [LICENSE](LICENSE) file.
