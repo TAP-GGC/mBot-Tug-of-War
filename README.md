@@ -1,7 +1,7 @@
 <p align="center">
-  <img alt="mBot Coding Mayhem logo (placeholder, to be replaced)" src="media/logos/Transparent Version.png" height="350" />
-  <h1 align="center">mBot Coding Mayhem</h1>
-  <p align="center">A programming workshop game, played with PS4 controllers and a real robot, by Team Afro</p>
+  <img alt="Template Logo" src="media/logos/Coding_Mayhem_Robot_Sticker.png" width="" height="350" />
+  <h1 align="center">Mbot-Tug-of-War (Coding Mayhem)</h1>
+  <p align="center">A project for tap by Team Afro</p>
 </p>
 
 ## About
