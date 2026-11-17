@@ -2,7 +2,7 @@
 <!-- This section is where you will replace the link to your transparent logo, the title of your project, and the very short desciptor of your project -->
 <!-- If you used Canva to make your icon and don't want to pay for a background remover, you can use the website https://www.remove.bg/ to do so -->
 <p align="center">
-  <img alt="Template Logo" src="media/logos/Mbot.png" width="" height="350" />
+  <img alt="Template Logo" src="media/logos/Coding_Mayhem_Robot_Sticker.png" width="" height="350" />
   <h1 align="center">Mbot-Tug-of-War (Coding Mayhem)</h1>
   <p align="center">A project for tap by Team Afro</p>
 </p>
