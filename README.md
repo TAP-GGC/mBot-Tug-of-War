@@ -9,10 +9,11 @@
 <!-- the emojis are not set in stone! If you'd like you can remove them entirely or select your own from https://gist.github.com/rxaviers/7360908 you are welcome to -->
 
 ## :loudspeaker: About
-The objective of the workshop is  ...
-<!-- You can look at other TAP projects if you need a better idea of how to describe your workshops objectives -->
+Coding Mayhem is an interactive educational gaming platform designed to introduce students to programming concepts through fun, competitive microgames and robotics.
 
-This workshop has participants do ...
+The objective of this workshop is to make computer science more approachable by allowing participants to learn coding vocabulary, practice problem-solving, and apply programming concepts in an interactive environment.
+
+This workshop has participants play educational coding challenges, compete in different game modes and difficulty levels, and interact with physical mBot robots through a connected Tug-of-War game. By combining software and robotics, participants get to see how programming can extend beyond the computer screen and control real-world technology.
 
 ## :bulb: Project Information
 <!-- 
