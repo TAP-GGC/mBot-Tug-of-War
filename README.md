@@ -21,9 +21,10 @@ Participants play **mBot Coding Mayhem**, a fast-paced game made of short Python
 * [Technology Ambassador Program](https://tapggc.org/) <b>(TAP)</b> is a project-based class that provides a collaborative environment for students to work with their fellow classmates on a semester-long project using technologies of their choice. TAP strives to increase participation in IT through numerous outreach activities and workshops that are designed to showcase the creative and fun side of technology.
 
 ## :pencil2: Team: Team Afro
+<img width="445" height="427" alt="TAPSSS" src="https://github.com/user-attachments/assets/6b7c9cf0-e406-4fbc-8738-37f9a39f16e4" />
 
-* David Jones
 * Rahsun Mclaurin
+* David Jones
 * Caleb Polk
 
 ## :mortar_board: Advisors
