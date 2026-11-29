@@ -120,7 +120,6 @@ Press **Options** on a controller, or **Escape**, to pause at any time. Music vo
 ## :memo: Publications
 [David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu]. "mBot-Tug-of-War", Consortium for Computing Sciences in Colleges: Southeastern (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA.
 
-Team: Afro adds also:
 [David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu]. "mBot-Tug-of-War", The 27th ACM Annual Conference on Cybersecurity and Information Technology Education (ACM SIGCITE 2026), November 12-14, 2026, University of Wilmington, NC, USA.
 ## :open_hands: Outreach
 
