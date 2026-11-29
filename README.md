@@ -18,7 +18,8 @@ Participants play **mBot Coding Mayhem**, a fast-paced game made of short Python
 * <b>Needed Materials:</b> A computer with speakers, one or two PS4 controllers with USB cables (two for Two Player mode), an mBot robot (connected over Bluetooth), and Python for the robot server
 * <b>Learning Outcomes:</b> The primary goal of this project is to teach participants basic Python programming ideas, including variables, conditionals, loops, functions, Booleans and debugging, and to build their confidence that they can learn to code.
 * <b>Main Technologies:</b> Next.js/React (the game interface), Python (the robot server), the mBot (the robot), and PS4 controllers (player input).
-* [Technology Ambassador Program](https://tapggc.org/) <b>(TAP)</b> is a project-based class that provides a collaborative environment for students to work with their fellow classmates on a semester-long project using technologies of their choice. TAP strives to increase participation in IT through numerous outreach activities and workshops that are designed to showcase the creative and fun side of technology.
+* [Technology Ambassador Program](https://tapggc.org/) <b>(TAP)</b> is a project-based class that provides a collaborative environment for students to work with their fellow classmates on a semester-long project using technologies of their choice. TAP strives to increase participation in IT through numerous outreach activities and workshops that are designed to showcase the creative and fun side of .
+* Link to our game hosted on vercel: https://codingmayhem.vercel.app/?utm_source=chatgpt.com
 
 ## :pencil2: Team: Team Afro
 <img width="445" height="427" alt="TAPSSS" src="https://github.com/user-attachments/assets/6b7c9cf0-e406-4fbc-8738-37f9a39f16e4" />
@@ -67,9 +68,9 @@ media/                        Logos, photos, videos and technology images
 resources/                    Additional resources
 ```
 
-## Project Setup/Installation
+## Project Setup/Installation (Only for devs who want to add code to the codebase)
+The link to the hosted game is in the project information section.
 The game lives in `code/CodingMayhem/mayhem_work`.
-
 **Requirements:** [Node.js](https://nodejs.org/) (with npm). To play with the robot you also need the mBot Python/BLE server running on port 5001.
 
 1. Open a terminal in `code/CodingMayhem/mayhem_work`.
@@ -117,11 +118,15 @@ Press **Options** on a controller, or **Escape**, to pause at any time. Music vo
 * Background music: `suffecient-cyber-spnk-223448.mp3`, included as `public/music/theme.mp3`.
 
 ## :memo: Publications
-This project is part of the TAP student project portfolio and was used as a workshop-ready demonstration of creative technology outreach. Supporting materials, workshop documentation, and presentation assets are stored under [documents](documents) and [media](media), giving future teams a clear record of the project background and classroom usage.
+[David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu]. "mBot-Tug-of-War", Consortium for Computing Sciences in Colleges: Southeastern (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA.
 
+Team: Afro adds also:
+[David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu]. "mBot-Tug-of-War", The 27th ACM Annual Conference on Cybersecurity and Information Technology Education (ACM SIGCITE 2026), November 12-14, 2026, University of Wilmington, NC, USA.
 ## :open_hands: Outreach
-mBot Coding Mayhem was designed for hands-on workshop events where students can try a beginner-friendly coding challenge without needing prior experience. The activities are intentionally short, visible, and competitive, making them well suited for classroom demos, open houses, and community outreach events.
 
+1. Tap Expo, Oct 8, 2026, GGC – To promote IT field and the TAP program to college students.
+2. Super Saturday Series (S3), Oct 17, 2026, GGC – middle school students to promote IT and STEM career.
+3. Class Workshops – [October 29th, November 3rd, November 10th], 2026, GGC - promote IT field to non-IT college students
 ## :mag_right: Similar Projects
 This repository includes both the final interactive game and earlier prototype work in the project folders, showing the progression from concept testing to a complete workshop build. The project also sits alongside supporting materials for tutorials, publications, and event documentation in the broader repository structure.
 
