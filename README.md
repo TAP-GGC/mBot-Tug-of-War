@@ -42,6 +42,19 @@ There are four difficulty levels (Easy, Medium, Hard and Extreme) with round tim
 
 The microgames include Quick Code, Bubble Blitz, Lane Logic, Bug Hunt, Code Order, Match Attack, Trace Race, Boolean Blitz, Loop Lab, Function Forge, Complexity Crash, Loop Count, and Algorithm Arena (a two-player maze race on Hard and Extreme). After every round, the game shows the correct answer and a short explanation, so mistakes become learning moments. In Two Player mode, both players must acknowledge the result before the next round starts.
 
+
+## :memo: Publications
+David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu. "mBot-Tug-of-War", Consortium for Computing Sciences in Colleges: Southeastern (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA.
+
+David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu. "mBot-Tug-of-War", The 27th ACM Annual Conference on Cybersecurity and Information Technology Education (ACM SIGCITE 2026), November 12-14, 2026, University of Wilmington, NC, USA.
+## :open_hands: Outreach
+
+1. Tap Expo, Oct 8, 2026, GGC – To promote IT field and the TAP program to college students.
+2. Super Saturday Series (S3), Oct 17, 2026, GGC – middle school students to promote IT and STEM career.
+3. Class Workshops – [October 29th, November 3rd, November 10th], 2026, GGC - promote IT field to non-IT college students
+## :mag_right: Similar Projects
+This repository includes both the final interactive game and earlier prototype work in the project folders, showing the progression from concept testing to a complete workshop build. The project also sits alongside supporting materials for tutorials, publications, and event documentation in the broader repository structure.
+
 ## :sparkles: Player Experience
 The game is built for workshop rooms full of people who have never played it before.
 
@@ -117,17 +130,7 @@ Press **Options** on a controller, or **Escape**, to pause at any time. Music vo
 ## :musical_note: Credits
 * Background music: `suffecient-cyber-spnk-223448.mp3`, included as `public/music/theme.mp3`.
 
-## :memo: Publications
-[David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu]. "mBot-Tug-of-War", Consortium for Computing Sciences in Colleges: Southeastern (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA.
 
-[David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu]. "mBot-Tug-of-War", The 27th ACM Annual Conference on Cybersecurity and Information Technology Education (ACM SIGCITE 2026), November 12-14, 2026, University of Wilmington, NC, USA.
-## :open_hands: Outreach
-
-1. Tap Expo, Oct 8, 2026, GGC – To promote IT field and the TAP program to college students.
-2. Super Saturday Series (S3), Oct 17, 2026, GGC – middle school students to promote IT and STEM career.
-3. Class Workshops – [October 29th, November 3rd, November 10th], 2026, GGC - promote IT field to non-IT college students
-## :mag_right: Similar Projects
-This repository includes both the final interactive game and earlier prototype work in the project folders, showing the progression from concept testing to a complete workshop build. The project also sits alongside supporting materials for tutorials, publications, and event documentation in the broader repository structure.
 
 ## License
 See the [LICENSE](LICENSE) file.
