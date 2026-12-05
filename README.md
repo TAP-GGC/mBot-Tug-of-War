@@ -61,7 +61,8 @@ University, TN, USA.
 2. Super Saturday Series (S3), Oct 17, 2026, GGC – middle school students to promote IT and STEM career.
 3. Class Workshops – [October 29th, November 3rd, November 10th], 2026, GGC - promote IT field to non-IT college students
 ## :mag_right: Similar Projects
-This repository includes both the final interactive game and earlier prototype work in the project folders, showing the progression from concept testing to a complete workshop build. The project also sits alongside supporting materials for tutorials, publications, and event documentation in the broader repository structure.
+Mbot Adventures: https://tapggc.org/projects/2024/fall/mbot-adventures/
+Code-Nator: https://tapggc.org/projects/2025/spring/code-nator/
 
 ## :sparkles: Player Experience
 The game is built for workshop rooms full of people who have never played it before.
