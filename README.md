@@ -19,7 +19,7 @@ Participants play **mBot Coding Mayhem**, a fast-paced game made of short Python
 * <b>Learning Outcomes:</b> The primary goal of this project is to teach participants basic Python programming ideas, including variables, conditionals, loops, functions, Booleans and debugging, and to build their confidence that they can learn to code.
 * <b>Main Technologies:</b> Next.js/React (the game interface), Python (the robot server), the mBot (the robot), and PS4 controllers (player input).
 * [Technology Ambassador Program](https://tapggc.org/) <b>(TAP)</b> is a project-based class that provides a collaborative environment for students to work with their fellow classmates on a semester-long project using technologies of their choice. TAP strives to increase participation in IT through numerous outreach activities and workshops that are designed to showcase the creative and fun side of .
-* Link to our game hosted on vercel: https://codingmayhem.vercel.app/?utm_source=chatgpt.com
+
 
 ## :pencil2: Team: Team Afro
 <img width="445" height="427" alt="TAPSSS" src="https://github.com/user-attachments/assets/6b7c9cf0-e406-4fbc-8738-37f9a39f16e4" />
@@ -91,7 +91,7 @@ resources/                    Additional resources
 ```
 
 ## Project Setup/Installation (Only for devs who want to add code to the codebase)
-The link to the hosted game is in the project information section.
+* Link to our game hosted on vercel: https://codingmayhem.vercel.app/?utm_source=chatgpt.com
 The game lives in `code/CodingMayhem/mayhem_work`.
 **Requirements:** [Node.js](https://nodejs.org/) (with npm). To play with the robot you also need the mBot Python/BLE server running on port 5001.
 
@@ -121,7 +121,7 @@ The soundtrack lives at `code/CodingMayhem/mayhem_work/public/music/theme.mp3`. 
 When running with `npm run dev`, the Main Menu shows a **DEV LAB** button. It skips the hardware Ready Check, so you can test microgames without an mBot or controllers. Keyboard fallback: Player 1 uses `1`/`2`/`3`/`4` for X/Circle/Square/Triangle, and Player 2 uses `7`/`8`/`9`/`0`.
 
 ## Usage
-1. New players should run the **Tutorial** from the main menu first. It takes a couple of minutes and needs no robot.
+1. New players should run the **Tutorial** from the main menu first. https://codingmayhem.vercel.app/?utm_source=chatgpt.com
 2. Choose **Solo** or **Two Player** mode, then pick a difficulty.
 3. Complete the Ready Check (each player presses X).
 4. Read the instructions for each microgame. When you are ready, press **✕** (or `W` for Player 1, `↑` for Player 2). The puzzle starts once everyone playing has confirmed.
