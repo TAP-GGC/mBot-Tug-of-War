@@ -64,9 +64,21 @@ Project Abstract:https://ggcedu-my.sharepoint.com/:w:/g/personal/cpolk4_ggc_edu/
 Best Student Research Poster Award at ACM SIGCITE 2026 conference, November 12-14, 2026, University of
 Wilmington, NC, USA
 
+| Title 1 | Title 2 | Title 3 |
+| :---: | :---: | :---: |
+| <img width="1280" height="720" alt="image" src="https://github.com/user-attachments/assets/f71a68a4-5d31-459f-90e7-756cc1849a9f" />
+| <img width="1280" height="576" alt="image" src="https://github.com/user-attachments/assets/d3d8959f-fc90-47e8-8a60-f0afe414ddde" />
+| <img width="1280" height="853" alt="image" src="https://github.com/user-attachments/assets/6c975b04-7de6-4cd9-b9e8-57176ce99e5c" />
+|
+
 
 3rd Place for Undergraduate Research at CCSC 2026 conference, October 23-24, 2026, East Tennessee State
 University, TN, USA.
+
+| Title 1 | Title 2 | Title 3 |
+| :---: | :---: | :---: |
+| !(url-to-image-1.png) | !(url-to-image-2.png) | !(url-to-image-3.png) |
+
 ## :open_hands: Outreach
 
 1. Tap Expo, Oct 8, 2026, GGC – To promote IT field and the TAP program to college students.
