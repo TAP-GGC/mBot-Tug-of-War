@@ -47,6 +47,14 @@ The microgames include Quick Code, Bubble Blitz, Lane Logic, Bug Hunt, Code Orde
 David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu. "mBot-Tug-of-War", Consortium for Computing Sciences in Colleges: Southeastern (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA.
 
 David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu. "mBot-Tug-of-War", The 27th ACM Annual Conference on Cybersecurity and Information Technology Education (ACM SIGCITE 2026), November 12-14, 2026, University of Wilmington, NC, USA.
+
+## 🏆 Awards
+Best Student Research Poster Award at ACM SIGCITE 2026 conference, November 12-14, 2026, University of
+Wilmington, NC, USA
+
+
+3rd Place for Undergraduate Research at CCSC 2026 conference, October 23-24, 2026, East Tennessee State
+University, TN, USA.
 ## :open_hands: Outreach
 
 1. Tap Expo, Oct 8, 2026, GGC – To promote IT field and the TAP program to college students.
