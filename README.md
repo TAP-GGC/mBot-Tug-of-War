@@ -66,10 +66,7 @@ Wilmington, NC, USA
 
 | | | |
 | :---: | :---: | :---: |
-| <img width="990" height="765" alt="image" src="https://github.com/user-attachments/assets/b18641d7-1d10-476d-840d-f40dcaf94ca5" />
- | <img width="1280" height="898" alt="image" src="https://github.com/user-attachments/assets/fbb7e643-fafb-4624-87eb-5719fd061a80" />
- | <img width="1280" height="576" alt="image" src="https://github.com/user-attachments/assets/ae02d4eb-40a2-4b5c-8489-cfb855ce8713" />
- |
+| <img width="990" height="765" alt="image" src="https://github.com/user-attachments/assets/b18641d7-1d10-476d-840d-f40dcaf94ca5" />| <img width="1280" height="898" alt="image" src="https://github.com/user-attachments/assets/fbb7e643-fafb-4624-87eb-5719fd061a80" />| <img width="1280" height="576" alt="image" src="https://github.com/user-attachments/assets/ae02d4eb-40a2-4b5c-8489-cfb855ce8713" />|
 
 
 3rd Place for Undergraduate Research at CCSC 2026 conference, October 23-24, 2026, East Tennessee State
