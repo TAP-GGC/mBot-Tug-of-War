@@ -158,7 +158,11 @@ When running with `npm run dev`, the Main Menu shows a **DEV LAB** button. It sk
 Press **Options** on a controller, or **Escape**, to pause at any time. Music volume lives under **Settings** on the main menu.
 
 ## Short Demo Instructions
-Link to Demo instructional video:https://youtu.be/yiRUhoWrgHA
+https://youtu.be/yiRUhoWrgHA
+
+##  Workshop instructions
+Link to PowerPoint Presentation:https://canva.link/daxrwixusngrgdb
+Link to the game:https://codingmayhem.vercel.app/?utm_source=chatgpt.com
 
 
 
