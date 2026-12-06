@@ -157,6 +157,11 @@ When running with `npm run dev`, the Main Menu shows a **DEV LAB** button. It sk
 
 Press **Options** on a controller, or **Escape**, to pause at any time. Music volume lives under **Settings** on the main menu.
 
+## Short Demo Instructions
+Link to Demo instructional video:https://youtu.be/yiRUhoWrgHA
+
+
+
 ## :musical_note: Credits
 * Background music: `suffecient-cyber-spnk-223448.mp3`, included as `public/music/theme.mp3`.
 
