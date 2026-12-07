@@ -44,7 +44,7 @@ The microgames include Quick Code, Bubble Blitz, Lane Logic, Bug Hunt, Code Orde
 
 
 ## :memo: Publications
-1.David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu. "mBot-Tug-of-War", [Consortium for Computing Sciences in Colleges: Southeastern](https://www.ccsc.org/southeastern/conference.php?year=2026) (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA. [Poster](https://github.com/TAP-GGC/mBot-Tug-of-War/documents/publications/TAPposter.pdf), [Abstract]()
+1.David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu. "mBot-Tug-of-War", [Consortium for Computing Sciences in Colleges: Southeastern](https://www.ccsc.org/southeastern/conference.php?year=2026) (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA. [Poster](./documents/publications/TAPposter.pdf), [Abstract]()
 
 CCSC Poster PDF:https://canva.link/51bv58hhy4jobrf
 
