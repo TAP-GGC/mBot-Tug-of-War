@@ -57,18 +57,18 @@ SIGCITE Poster PDF:https://canva.link/9vp9yyb7fdvxkg5
 
 Project Abstract:https://ggcedu-my.sharepoint.com/:w:/g/personal/cpolk4_ggc_edu/IQBxTfX1LBnOSI3oIj72UV-xAeOOX7PlpMDQ2DdHWaUY--E?e=uHTaAo
 ## 🏆 Awards
-Best Student Research Poster Award at ACM SIGCITE 2026 conference, November 12-14, 2026, University of
+1. \bf{Best Student Research Poster Award at ACM SIGCITE 2026 conference}, November 12-14, 2026, University of
 Wilmington, NC, USA
 
-| Best Student Poster Award | Picture with Best Poster Award | Picture beside Poster |
+| Best Student Poster Award | Presenting Team | Presenting Students |
 | :---: | :---: | :---: |
 | <img width="990" height="765" alt="image" src="https://github.com/user-attachments/assets/b18641d7-1d10-476d-840d-f40dcaf94ca5" />| <img width="1280" height="898" alt="image" src="https://github.com/user-attachments/assets/fbb7e643-fafb-4624-87eb-5719fd061a80" />| <img width="1280" height="576" alt="image" src="https://github.com/user-attachments/assets/ae02d4eb-40a2-4b5c-8489-cfb855ce8713" />|
 
 
-3rd Place for Undergraduate Research at CCSC 2026 conference, October 23-24, 2026, East Tennessee State
+2. \bf{3rd Place for Undergraduate Research at CCSC 2026 conference}, October 23-24, 2026, East Tennessee State
 University, TN, USA.
 
-| 3rd Place Picture | Presentation Picture | Picture beside Poster |
+| 3rd Place Award | Presenting team Picture | Presenting Students |
 | :---: | :---: | :---: |
 | <img width="1280" height="720" alt="image" src="https://github.com/user-attachments/assets/f71a68a4-5d31-459f-90e7-756cc1849a9f" /> | <img width="1280" height="576" alt="image" src="https://github.com/user-attachments/assets/d3d8959f-fc90-47e8-8a60-f0afe414ddde" /> | <img width="1280" height="853" alt="image" src="https://github.com/user-attachments/assets/6c975b04-7de6-4cd9-b9e8-57176ce99e5c" /> |
 
