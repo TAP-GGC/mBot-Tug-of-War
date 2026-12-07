@@ -44,18 +44,14 @@ The microgames include Quick Code, Bubble Blitz, Lane Logic, Bug Hunt, Code Orde
 
 
 ## :memo: Publications
-1.David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu. "mBot-Tug-of-War", Consortium for Computing Sciences in Colleges: Southeastern (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA.
-
-CCSC website:https://www.ccsc.org/
+1.David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu. "mBot-Tug-of-War", [Consortium for Computing Sciences in Colleges: Southeastern](https://www.ccsc.org/southeastern/conference.php?year=2026) (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA. [Poster](), [Abstract]()
 
 CCSC Poster PDF:https://canva.link/51bv58hhy4jobrf
 
 Project Abstract:https://ggcedu-my.sharepoint.com/:w:/g/personal/cpolk4_ggc_edu/IQBxTfX1LBnOSI3oIj72UV-xAeOOX7PlpMDQ2DdHWaUY--E?e=uHTaAo
 
 
-2.David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu. "mBot-Tug-of-War", The 27th ACM Annual Conference on Cybersecurity and Information Technology Education (ACM SIGCITE 2026), November 12-14, 2026, University of Wilmington, NC, USA.
-
-ACM SIGCITE website:https://sites.google.com/view/acmsigcite2026conference/home?pli=1&authuser=0
+2.David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu. "mBot-Tug-of-War", [The 27th ACM Annual Conference on Cybersecurity and Information Technology Education](https://sites.google.com/view/acmsigcite2026conference/home?authuser=0) (ACM SIGCITE 2026), November 12-14, 2026, University of Wilmington, NC, USA. [Poster]()
 
 SIGCITE Poster PDF:https://canva.link/9vp9yyb7fdvxkg5
 
