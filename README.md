@@ -109,7 +109,7 @@ resources/                    Additional resources
 ```
 
 ## Project Setup/Installation (Only for devs who want to add code to the codebase)
-* Link to our game hosted on vercel: https://codingmayhem.vercel.app/?utm_source=chatgpt.com
+* Link to our game hosted on vercel: https://mbot-tug-of-war.vercel.app/
 The game lives in `code/CodingMayhem/mayhem_work`.
 **Requirements:** [Node.js](https://nodejs.org/) (with npm). To play with the robot you also need the mBot Python/BLE server running on port 5001.
 
@@ -139,18 +139,19 @@ The soundtrack lives at `code/CodingMayhem/mayhem_work/public/music/theme.mp3`. 
 When running with `npm run dev`, the Main Menu shows a **DEV LAB** button. It skips the hardware Ready Check, so you can test microgames without an mBot or controllers. Keyboard fallback: Player 1 uses `1`/`2`/`3`/`4` for X/Circle/Square/Triangle, and Player 2 uses `7`/`8`/`9`/`0`.
 
 ## Usage
-1. New players should run the **Tutorial** from the main menu first. https://codingmayhem.vercel.app/?utm_source=chatgpt.com
-2. Choose **Solo** or **Two Player** mode, then pick a difficulty.
-3. Complete the Ready Check (each player presses X).
-4. Read the instructions for each microgame. When you are ready, press **✕** (or `W` for Player 1, `↑` for Player 2). The puzzle starts once everyone playing has confirmed.
-5. Answer before the timer runs out. Your controller buzzes when ten seconds remain:
+1. Go to the game https://mbot-tug-of-war.vercel.app/.
+2. New players should run the **Tutorial** from the main menu first. 
+3. Choose **Solo** or **Two Player** mode, then pick a difficulty.
+4. Complete the Ready Check (each player presses X).
+5. Read the instructions for each microgame. When you are ready, press **✕** (or `W` for Player 1, `↑` for Player 2). The puzzle starts once everyone playing has confirmed.
+6. Answer before the timer runs out. Your controller buzzes when ten seconds remain:
    * **X** = choice 1
    * **Circle** = choice 2
    * **Square** = choice 3
    * **Triangle** = choice 4
    * **Left stick** = left/right/up/down in microgames that need movement
-6. Watch the mBot move based on your answers, read the explanation after each round, and press X to continue.
-7. Keep playing until the mBot is pulled to one player's side (Two Player) or you survive the challenges (Solo).
+7. Watch the mBot move based on your answers, read the explanation after each round, and press X to continue.
+8. Keep playing until the mBot is pulled to one player's side (Two Player) or you survive the challenges (Solo).
 
 Press **Options** on a controller, or **Escape**, to pause at any time. Music volume lives under **Settings** on the main menu.
 
@@ -159,7 +160,7 @@ https://youtu.be/yiRUhoWrgHA
 
 ##  Workshop instructions
 Link to PowerPoint Presentation:https://canva.link/daxrwixusngrgdb
-Link to the game:https://codingmayhem.vercel.app/?utm_source=chatgpt.com
+Link to the game: https://mbot-tug-of-war.vercel.app/
 
 
 
