@@ -148,10 +148,12 @@ When running with `npm run dev`, the Main Menu shows a **DEV LAB** button. It sk
 Press **Options** on a controller, or **Escape**, to pause at any time. Music volume lives under **Settings** on the main menu.
 
 ## Short Demo Instructions
-https://youtu.be/yiRUhoWrgHA
+Demo video: TBA
 
 ##  Workshop instructions
 Workshop Presentation Slides [PDF](<./documents/workshop materials/Workshop-Slides.pdf>), [PowerPoint](<./documents/workshop materials/Workshop-Slides.pptx>)
+
+Workshop video: TBA
 
 Link to the game: https://mbot-tug-of-war.vercel.app/
 
