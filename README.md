@@ -151,7 +151,7 @@ Press **Options** on a controller, or **Escape**, to pause at any time. Music vo
 https://youtu.be/yiRUhoWrgHA
 
 ##  Workshop instructions
-Workshop Presentation Slides [PDF](documents/workshop materials/Workshop-Slides.pdf), [PowerPoint](documents/workshop materials/Workshop-Slides.pptx)
+Workshop Presentation Slides [PDF](<./documents/workshop materials/Workshop-Slides.pdf>), [PowerPoint](documents/workshop materials/Workshop-Slides.pptx)
 
 Link to the game: https://mbot-tug-of-war.vercel.app/
 
