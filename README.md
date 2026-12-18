@@ -1,7 +1,7 @@
 <p align="center">
   <img alt="Template Logo" src="media/logos/Coding_Mayhem_Robot_Sticker.png" width="" height="350" />
-  <h1 align="center">Mbot-Tug-of-War (Coding Mayhem)</h1>
-  <p align="center">A project for tap by Team Afro</p>
+  <h1 align="center">mBot-Tug-of-War </h1>
+  <p align="center">A project by Team Afro</p>
 </p>
 
 ## About
@@ -9,7 +9,7 @@ The objective of the workshop is to show kids that programming is not a daunting
 
 This project was developed through the Technology Ambassador Program (TAP) as a student-led outreach workshop. It combines a browser-based game, physical robot interaction, and classroom-friendly learning activities so participants can quickly see how code affects the real world.
 
-Participants play **mBot Coding Mayhem**, a fast-paced game made of short Python-themed "microgames." Players use PS4 controllers to answer programming challenges such as tracing a loop, spotting a bug, or ordering lines of code. Every answer physically moves a real mBot robot: in Solo mode a correct answer pushes the robot away, and in Two Player mode players race to pull the robot to their side in a tug of war.
+Participants play **mBot Tug-of-War also renamed as CodingMayhem**, a fast-paced game made of short Python-themed "microgames." Players use PS4 controllers to answer programming challenges such as tracing a loop, spotting a bug, or ordering lines of code. Every answer physically moves a real mBot robot: in Solo mode a correct answer pushes the robot away, and in Two Player mode players race to pull the robot to their side in a tug of war.
 
 ## :bulb: Project Information
 * <b>Difficulty Level:</b> Beginner
@@ -71,7 +71,7 @@ University, TN, USA.
 3. Class Workshops – [October 29th, November 3rd, November 10th], 2026, GGC - promote IT field to non-IT college students
 
 ## :mag_right: Similar Projects
-- [Mbot Adventures](https://tapggc.org/projects/2024/fall/mbot-adventures/)
+- [mBot Adventures](https://tapggc.org/projects/2024/fall/mbot-adventures/)
 - [Code-Nator](https://tapggc.org/projects/2025/spring/code-nator/)
 
 ## :sparkles: Player Experience
