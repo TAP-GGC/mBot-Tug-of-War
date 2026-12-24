@@ -49,7 +49,7 @@ The microgames include Quick Code, Bubble Blitz, Lane Logic, Bug Hunt, Code Orde
 
 
 ## :memo: Publications
-1.David Jones, Caleb Polk, Rahsun McLaurin, Dr. Anca Doloc-Mihu, Dr. Cindy Robertson. "mBot-Tug-of-War", [Consortium for Computing Sciences in Colleges: Southeastern](https://www.ccsc.org/southeastern/conference.php?year=2026) (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA. [Poster](documents/publications/CCSC-Poster.pdf), [Abstract](documents/publications/CCSC-Abstract.pdf)
+1. David Jones, Caleb Polk, Rahsun McLaurin, Dr. Anca Doloc-Mihu, Dr. Cindy Robertson. "mBot-Tug-of-War", [Consortium for Computing Sciences in Colleges: Southeastern](https://www.ccsc.org/southeastern/conference.php?year=2026) (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA. [Poster](documents/publications/CCSC-Poster.pdf), [Abstract](documents/publications/CCSC-Abstract.pdf)
 
 2. Caleb Polk, David Jones, Rahsun McLaurin, Dr. Anca Doloc-Mihu, Dr. Cindy Robertson. "mBot-Tug-of-War", [The 27th ACM Annual Conference on Cybersecurity and Information Technology Education](https://sites.google.com/view/acmsigcite2026conference/home?authuser=0) (ACM SIGCITE 2026), November 12-14, 2026, University of Wilmington, NC, USA. [Poster](documents/publications/SIGCITE-Poster.png), [Abstract](documents/publications/SIGCITE-Abstract.pdf)
 
@@ -88,7 +88,8 @@ University, TN, USA.
 * We chose these technologies to make programming feel hands-on, physical and fun, so that kids can see that coding is something they can do.
 
 ## :sparkles: Player Experience
-The game is built for workshop rooms full of people who have never played it before.
+The game is built for workshop rooms full of people who have never played it before. 
+<b>Link to the game:</b> https://mbot-tug-of-war.vercel.app/
 
 * **Tutorial.** A **Tutorial** option on the main menu walks a newcomer through seven short steps: what the game is, the controls, the goal, how to read a puzzle card, an untimed practice question they actually answer, what the feedback means, and a finish. It needs no mBot and works with a PS4 controller or the keyboard. First-time players see the button highlighted as "Start Here", and the game remembers once it has been completed.
 * **Ready up before every puzzle.** Each microgame opens with its instructions and waits. Nothing starts until every active player presses ✕ (or `W` for Player 1, `↑` for Player 2). The card names who it is still waiting for, and offers a **Review controls** shortcut. Solo needs only one player to confirm. There is no countdown pushing anyone along, so nobody is rushed into a puzzle they have not read.
@@ -154,14 +155,14 @@ When running with `npm run dev`, the Main Menu shows a **DEV LAB** button. It sk
 Press **Options** on a controller, or **Escape**, to pause at any time. Music volume lives under **Settings** on the main menu.
 
 ## Short Demo Instructions
-Click the image below to watch a demo for the project
+Click the image below to watch a demo for the project <br>
 [<img align="center" src= "media/CodingMayhemDemolImage.png" width="400" height="">](https://archive.org/details/coding-mayhem-demo-tap )
 
 ##  Workshop instructions
 Workshop Presentation Slides [PDF](<./documents/workshop materials/Workshop-Slides.pdf>), [PowerPoint](<./documents/workshop materials/Workshop-Slides.pptx>)
 
-Workshop video: Click the image below to watch the workshop video for the project
-[<img align="center" src= "media/mbotCommercialImage.png" width="400" height="">](https://archive.org/details/codingmayhem-workshop-tap )
+Workshop video: Click the image below to watch the workshop video for the project <br>
+[<img align="center" src= "media/CodingMayhemWorkshoplImage.png" width="400" height="">](https://archive.org/details/codingmayhem-workshop-tap )
 
 
 <b>Link to the game:</b> https://mbot-tug-of-war.vercel.app/
