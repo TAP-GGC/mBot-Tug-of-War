@@ -12,8 +12,8 @@ This project was developed through the Technology Ambassador Program (TAP) as a 
 Participants play **mBot Tug-of-War also renamed as CodingMayhem**, a fast-paced game made of short Python-themed "microgames." Players use PS4 controllers to answer programming challenges such as tracing a loop, spotting a bug, or ordering lines of code. Every answer physically moves a real mBot robot: in Solo mode a correct answer pushes the robot away, and in Two Player mode players race to pull the robot to their side in a tug of war.
 
 ## :bulb: Project Information
-* <b>Difficulty Level:</b> Beginner
-* <b>Target Audience:</b> K-12
+* <b>Difficulty Level:</b> Choose your workshop difficulty (Beginner/Intermediate/Advanced)
+* <b>Target Audience:</b> K-12, College
 * <b>Duration of Workshop:</b> 1 hour and 15 minutes
 * <b>Needed Materials:</b> A computer with speakers, one or two PS4 controllers with USB cables (two for Two Player mode), an mBot robot (connected over Bluetooth), and Python for the robot server
 * <b>Learning Outcomes:</b> The primary goal of this project is to teach participants basic Python programming ideas, including variables, conditionals, loops, functions, Booleans and debugging, and to build their confidence that they can learn to code.
@@ -22,7 +22,7 @@ Participants play **mBot Tug-of-War also renamed as CodingMayhem**, a fast-paced
 
 ### Commercial Video 
 Click the image below to watch a 30 second commercial for the project <br> <br>
-[<img align="center" src= "media/mbotCommercialImage.PNG" width="400" height="">](https://archive.org/details/coding-mayhem-commercial-tap )
+[<img align="center" src= "media/mbotCommercialImage.png" width="400" height="">](https://archive.org/details/coding-mayhem-commercial-tap )
 
 
 
@@ -49,9 +49,9 @@ The microgames include Quick Code, Bubble Blitz, Lane Logic, Bug Hunt, Code Orde
 
 
 ## :memo: Publications
-1.David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu. "mBot-Tug-of-War", [Consortium for Computing Sciences in Colleges: Southeastern](https://www.ccsc.org/southeastern/conference.php?year=2026) (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA. [Poster](documents/publications/CCSC-Poster.pdf), [Abstract](documents/publications/CCSC-Abstract.pdf)
+1.David Jones, Caleb Polk, Rahsun McLaurin, Dr. Anca Doloc-Mihu, Dr. Cindy Robertson. "mBot-Tug-of-War", [Consortium for Computing Sciences in Colleges: Southeastern](https://www.ccsc.org/southeastern/conference.php?year=2026) (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA. [Poster](documents/publications/CCSC-Poster.pdf), [Abstract](documents/publications/CCSC-Abstract.pdf)
 
-2.David Jones, Caleb Polk, Rahsun McLaurin, Dr. Cindy Robertson, Dr. Anca Doloc-Mihu. "mBot-Tug-of-War", [The 27th ACM Annual Conference on Cybersecurity and Information Technology Education](https://sites.google.com/view/acmsigcite2026conference/home?authuser=0) (ACM SIGCITE 2026), November 12-14, 2026, University of Wilmington, NC, USA. [Poster](documents/publications/SIGCITE-Poster.png), [Abstract](documents/publications/SIGCITE-Abstract.pdf)
+2. Caleb Polk, David Jones, Rahsun McLaurin, Dr. Anca Doloc-Mihu, Dr. Cindy Robertson. "mBot-Tug-of-War", [The 27th ACM Annual Conference on Cybersecurity and Information Technology Education](https://sites.google.com/view/acmsigcite2026conference/home?authuser=0) (ACM SIGCITE 2026), November 12-14, 2026, University of Wilmington, NC, USA. [Poster](documents/publications/SIGCITE-Poster.png), [Abstract](documents/publications/SIGCITE-Abstract.pdf)
 
 ## 🏆 Awards
 1. **Best Student Research Poster Award at ACM SIGCITE 2026 conference** November 12-14, 2026, University of
@@ -71,13 +71,21 @@ University, TN, USA.
 
 ## :open_hands: Outreach
 
-1. Tap Expo, Oct 8, 2026, GGC – To promote IT field and the TAP program to college students.
-2. Super Saturday Series (S3), Oct 17, 2026, GGC – middle school students to promote IT and STEM career.
-3. Class Workshops – [October 29th, November 3rd, November 10th], 2026, GGC - promote IT field to non-IT college students
+1. <b>Tap Expo</b>, Oct 8, 2026, Georgia Gwinnett College: To promote IT field and the TAP program to college students.
+2. <b>Super Saturday Series (S3) </b>, Oct 17, 2026, Georgia Gwinnett College: for middle school students to promote IT and STEM career.
+3. <b>Class Workshops</b>, October 29th, November 3rd, November 10th, 2026, Georgia Gwinnett College: to promote IT field to non-IT college students.
 
 ## :mag_right: Similar Projects
 - [mBot Adventures](https://tapggc.org/projects/2024/fall/mbot-adventures/)
 - [Code-Nator](https://tapggc.org/projects/2025/spring/code-nator/)
+
+
+## :computer: Technology
+* **Next.js / React / TypeScript / Tailwind CSS** power the game interface in the browser.
+* **PS4 controllers** are read through the browser's Gamepad API. X, Circle, Square and Triangle select answers 1-4, and the left stick works like a D-pad. The same API's haptics support drives the ten-second rumble warning.
+* **Python** runs a small local robot server (port 5001) that relays commands from the game to the mBot over Bluetooth.
+* **mBot** is the physical robot that moves forward and backward as players answer.
+* We chose these technologies to make programming feel hands-on, physical and fun, so that kids can see that coding is something they can do.
 
 ## :sparkles: Player Experience
 The game is built for workshop rooms full of people who have never played it before.
@@ -86,13 +94,6 @@ The game is built for workshop rooms full of people who have never played it bef
 * **Ready up before every puzzle.** Each microgame opens with its instructions and waits. Nothing starts until every active player presses ✕ (or `W` for Player 1, `↑` for Player 2). The card names who it is still waiting for, and offers a **Review controls** shortcut. Solo needs only one player to confirm. There is no countdown pushing anyone along, so nobody is rushed into a puzzle they have not read.
 * **Controller rumble.** When the round timer drops to ten seconds, every active player's controller buzzes once. Controllers and browsers without rumble support simply play on in silence.
 * **Background music.** A looping soundtrack plays during the game, with a volume slider and an on/off switch under **Settings**. The choice is remembered between sessions.
-
-## :computer: Technology
-* **Next.js / React / TypeScript / Tailwind CSS** power the game interface in the browser.
-* **PS4 controllers** are read through the browser's Gamepad API. X, Circle, Square and Triangle select answers 1-4, and the left stick works like a D-pad. The same API's haptics support drives the ten-second rumble warning.
-* **Python** runs a small local robot server (port 5001) that relays commands from the game to the mBot over Bluetooth.
-* **mBot** is the physical robot that moves forward and backward as players answer.
-* We chose these technologies to make programming feel hands-on, physical and fun, so that kids can see that coding is something they can do.
 
 ## :file_folder: Repository Structure
 ```
@@ -153,19 +154,20 @@ When running with `npm run dev`, the Main Menu shows a **DEV LAB** button. It sk
 Press **Options** on a controller, or **Escape**, to pause at any time. Music volume lives under **Settings** on the main menu.
 
 ## Short Demo Instructions
-Demo video: TBA
+Click the image below to watch a demo for the project
+[<img align="center" src= "media/CodingMayhemDemolImage.png" width="400" height="">](https://archive.org/details/coding-mayhem-demo-tap )
 
 ##  Workshop instructions
 Workshop Presentation Slides [PDF](<./documents/workshop materials/Workshop-Slides.pdf>), [PowerPoint](<./documents/workshop materials/Workshop-Slides.pptx>)
 
-Workshop video: TBA
+Workshop video: Click the image below to watch the workshop video for the project
+[<img align="center" src= "media/mbotCommercialImage.png" width="400" height="">](https://archive.org/details/codingmayhem-workshop-tap )
 
-Link to the game: https://mbot-tug-of-war.vercel.app/
 
+<b>Link to the game:</b> https://mbot-tug-of-war.vercel.app/
 
 ## :musical_note: Credits
 * Background music: `suffecient-cyber-spnk-223448.mp3`, included as `public/music/theme.mp3`.
-
 
 
 ## License
