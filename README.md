@@ -49,9 +49,9 @@ The microgames include Quick Code, Bubble Blitz, Lane Logic, Bug Hunt, Code Orde
 
 
 ## :memo: Publications
-1. David Jones, Caleb Polk, Rahsun McLaurin, Dr. Anca Doloc-Mihu, Dr. Cindy Robertson. "mBot-Tug-of-War", [Consortium for Computing Sciences in Colleges: Southeastern](https://www.ccsc.org/southeastern/conference.php?year=2026) (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA. [DOI: https://doi.org/10.1145/3857770.3858313](https://doi.org/10.1145/3857770.3858313) [Poster](documents/publications/CCSC-Poster.pdf), [Abstract](documents/publications/CCSC-Abstract.pdf)
+1. Caleb Polk, David Jones, Rahsun McLaurin, Dr. Anca Doloc-Mihu, Dr. Cindy Robertson. "mBot-Tug-of-War", [The 27th ACM Annual Conference on Cybersecurity and Information Technology Education](https://www.sigcite.org/sigcite-2026-riding-the-wave-of-information-technology-and-cybersecurity-education/) (ACM SIGCITE 2026), November 12-14, 2026, University of Wilmington, NC, USA. [DOI: https://doi.org/10.1145/3857770.3858313](https://doi.org/10.1145/3857770.3858313). [Poster](documents/publications/SIGCITE-Poster.png), [Abstract](documents/publications/SIGCITE-Abstract.pdf).
+2. David Jones, Caleb Polk, Rahsun McLaurin, Dr. Anca Doloc-Mihu, Dr. Cindy Robertson. "mBot-Tug-of-War",  [Consortium for Computing Sciences in Colleges: Southeastern](https://www.ccsc.org/southeastern/conference.php?year=2026) (CCSC:SE 2026), October 23-24, 2026, East Tennessee State University, TN, USA.  [Poster](documents/publications/CCSC-Poster.pdf), [Abstract](documents/publications/CCSC-Abstract.pdf)
 
-2. Caleb Polk, David Jones, Rahsun McLaurin, Dr. Anca Doloc-Mihu, Dr. Cindy Robertson. "mBot-Tug-of-War", [The 27th ACM Annual Conference on Cybersecurity and Information Technology Education](https://sites.google.com/view/acmsigcite2026conference/home?authuser=0) (ACM SIGCITE 2026), November 12-14, 2026, University of Wilmington, NC, USA. [Poster](documents/publications/SIGCITE-Poster.png), [Abstract](documents/publications/SIGCITE-Abstract.pdf)
 
 ## 🏆 Awards
 1. **Best Student Research Poster Award at ACM SIGCITE 2026 conference** November 12-14, 2026, University of
